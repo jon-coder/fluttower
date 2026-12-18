@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'design/game_theme.dart';
 import 'game/tower_defense_game.dart';
 import 'ui/game_hud.dart';
+import 'ui/main_menu.dart';
 import 'ui/board_accessibility.dart';
 import 'l10n/app_localizations.dart';
 
@@ -22,7 +23,7 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
-  TowerDefenseGame _game = TowerDefenseGame();
+  TowerDefenseGame? _game;
 
   @override
   void initState() {
@@ -34,13 +35,21 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Flame may resume its engine on foregrounding. The match remains paused
     // until the player explicitly resumes it.
-    if (state != AppLifecycleState.resumed) _game.match.pause();
+    if (state != AppLifecycleState.resumed) _game?.match.pause();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _startGame() {
+    if (_game == null) _restart();
+  }
+
+  void _returnToMenu() {
+    setState(() => _game = null);
   }
 
   void _restart() {
@@ -61,9 +70,16 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           : const Locale('en'),
       home: Builder(
         builder: (context) {
+          final game = _game;
+          if (game == null) {
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle.light,
+              child: MainMenu(onPlay: _startGame),
+            );
+          }
           final strings = AppLocalizations.of(context)!;
-          _game.effects.reduceMotion = MediaQuery.disableAnimationsOf(context);
-          _game.localize(
+          game.effects.reduceMotion = MediaQuery.disableAnimationsOf(context);
+          game.localize(
             entrance: strings.entrance,
             base: strings.base,
             reward: strings.reward,
@@ -96,10 +112,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                           right: 0,
                           bottom: landscape ? 0 : actionsHeight,
                           child: BoardAccessibility(
-                            game: _game,
+                            game: game,
                             child: GameWidget<TowerDefenseGame>(
-                              key: ObjectKey(_game),
-                              game: _game,
+                              key: ObjectKey(game),
+                              game: game,
                             ),
                           ),
                         ),
@@ -109,8 +125,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                           width: railWidth,
                           height: headerHeight,
                           child: GameHud(
-                            match: _game.match,
-                            basePulse: _game.effects.basePulse,
+                            match: game.match,
+                            basePulse: game.effects.basePulse,
                             buttonWidth: buttonWidth,
                           ),
                         ),
@@ -121,10 +137,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                           height: landscape ? null : actionsHeight,
                           width: railWidth,
                           child: GameActions(
-                            match: _game.match,
-                            selection: _game.selection,
+                            match: game.match,
+                            selection: game.selection,
                             buttonWidth: buttonWidth,
                             onRestart: _restart,
+                            onMainMenu: _returnToMenu,
                           ),
                         ),
                       ],

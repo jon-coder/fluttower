@@ -151,12 +151,14 @@ class GameActions extends StatelessWidget {
     required this.selection,
     required this.buttonWidth,
     required this.onRestart,
+    required this.onMainMenu,
   });
 
   final MatchState match;
   final ValueListenable<Cell?> selection;
   final double buttonWidth;
   final VoidCallback onRestart;
+  final VoidCallback onMainMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -185,9 +187,38 @@ class GameActions extends StatelessWidget {
               ),
               if (match.isFinished) ...[
                 const SizedBox(height: 6),
-                FilledButton(
-                  onPressed: onRestart,
-                  child: Text(strings.playAgain),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: _actionPadding,
+                        ),
+                        onPressed: onMainMenu,
+                        child: Text(
+                          strings.mainMenu,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(padding: _actionPadding),
+                        onPressed: onRestart,
+                        child: Text(
+                          strings.playAgain,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ] else if (match.isPaused) ...[
+                const SizedBox(height: 6),
+                OutlinedButton(
+                  onPressed: () => _confirmLeave(context, strings),
+                  child: Text(strings.mainMenu),
                 ),
               ] else if (match.canStartWave) ...[
                 const SizedBox(height: 6),
@@ -235,6 +266,30 @@ class GameActions extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmLeave(
+    BuildContext context,
+    AppLocalizations strings,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.leaveMatchTitle),
+        content: Text(strings.leaveMatchDescription),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(strings.mainMenu),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) onMainMenu();
   }
 
   Widget _details(AppLocalizations strings, Cell? cell, Tower? tower) {

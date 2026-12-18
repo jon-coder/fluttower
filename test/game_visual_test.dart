@@ -7,6 +7,7 @@ import 'package:fluttower/game/tower_defense_game.dart';
 import 'package:fluttower/game/match_state.dart';
 import 'package:fluttower/game/match_event.dart';
 
+import 'support/start_game.dart';
 import 'support/winning_strategy.dart';
 import 'support/test_locale.dart';
 import 'support/visual_capture.dart';
@@ -28,6 +29,7 @@ void main() {
       await tester.pumpWidget(
         RepaintBoundary(key: boundary, child: const MyApp()),
       );
+      await startGame(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       final gameWidget = find.byType(GameWidget<TowerDefenseGame>);
@@ -95,6 +97,7 @@ void main() {
         await tester.pumpWidget(
           RepaintBoundary(key: boundary, child: const MyApp()),
         );
+        await startGame(tester);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         final game = tester

@@ -5,6 +5,7 @@ import 'package:fluttower/game/match_state.dart';
 import 'package:fluttower/game/tower_defense_game.dart';
 import 'package:fluttower/main.dart';
 
+import 'support/start_game.dart';
 import 'support/winning_strategy.dart';
 import 'support/test_locale.dart';
 
@@ -67,6 +68,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       useTestLocale(tester);
       await tester.pumpWidget(const MyApp());
+      await startGame(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       final game = currentGame(tester);
@@ -88,6 +90,7 @@ void main() {
   ) async {
     useTestLocale(tester);
     await tester.pumpWidget(const MyApp());
+    await startGame(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final game = currentGame(tester);

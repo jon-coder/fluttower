@@ -10,6 +10,21 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get play => 'Play';
+
+  @override
+  String get mainMenu => 'Main menu';
+
+  @override
+  String get leaveMatchTitle => 'Leave match?';
+
+  @override
+  String get leaveMatchDescription => 'Progress in this match will be lost.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
   String livesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -10,6 +10,21 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get play => 'Jogar';
+
+  @override
+  String get mainMenu => 'Menu principal';
+
+  @override
+  String get leaveMatchTitle => 'Abandonar partida?';
+
+  @override
+  String get leaveMatchDescription => 'O progresso desta partida será perdido.';
+
+  @override
+  String get cancel => 'Cancelar';
+
+  @override
   String livesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

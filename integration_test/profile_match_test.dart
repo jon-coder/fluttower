@@ -10,6 +10,7 @@ import 'package:fluttower/l10n/app_localizations.dart';
 import 'package:fluttower/main.dart';
 import 'package:integration_test/integration_test.dart';
 
+import '../test/support/start_game.dart';
 import '../test/support/winning_strategy.dart';
 
 void main() {
@@ -20,6 +21,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+    await startGame(tester);
     await tester.pump(const Duration(milliseconds: 300));
     final finder = find.byType(GameWidget<TowerDefenseGame>);
     final game = tester

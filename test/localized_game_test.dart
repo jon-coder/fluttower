@@ -7,8 +7,10 @@ import 'package:fluttower/game/board.dart';
 import 'package:fluttower/game/match_state.dart';
 import 'package:fluttower/game/tower_defense_game.dart';
 import 'package:fluttower/main.dart';
+
 import 'package:fluttower/ui/game_hud.dart';
 
+import 'support/start_game.dart';
 import 'support/test_locale.dart';
 import 'support/visual_capture.dart';
 import 'support/winning_strategy.dart';
@@ -36,6 +38,7 @@ void main() {
         await tester.pumpWidget(
           RepaintBoundary(key: boundary, child: const MyApp()),
         );
+        await startGame(tester);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
@@ -45,6 +48,7 @@ void main() {
         final pause = pt ? 'Pausar' : 'Pause';
         final resume = pt ? 'Retomar' : 'Resume';
         final playAgain = pt ? 'Jogar novamente' : 'Play again';
+        final mainMenu = pt ? 'Menu principal' : 'Main menu';
         final price = pt
             ? 'Toque na grama para construir por 50 moedas.'
             : 'Tap the grass to build for 50 coins.';
@@ -153,6 +157,7 @@ void main() {
         expect(game.match.isPaused, isTrue);
         expectAction(resume);
         expect(tester.getRect(_gameWidget), boardRect);
+        expectAction(mainMenu);
         await capture('pause');
         await click(resume);
         await tester.pump(const Duration(seconds: 100));
@@ -166,6 +171,7 @@ void main() {
         expectDetail(pt ? 'Onda 2/5 · 0 vidas' : 'Wave 2/5 · 0 lives');
         expect(tester.getRect(_gameWidget), boardRect);
         expectAction(playAgain);
+        expectAction(mainMenu);
         await capture('defeat');
         await click(playAgain);
         await tester.pump(const Duration(milliseconds: 100));
@@ -186,11 +192,15 @@ void main() {
         expectDetail(pt ? 'Onda 5/5 · 10 vidas' : 'Wave 5/5 · 10 lives');
         expectAction(playAgain);
         expect(tester.getRect(_gameWidget), boardRect);
+        expectAction(mainMenu);
         await capture('victory');
         expect(
           tester.getRect(find.byType(GameActions)).overlaps(boardRect),
           isFalse,
         );
+        await click(mainMenu);
+        expect(_gameWidget, findsNothing);
+        expect(find.text(pt ? 'Jogar' : 'Play'), findsOneWidget);
       });
     }
   }
@@ -203,6 +213,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await loadCaptureFonts();
       await tester.pumpWidget(const MyApp());
+      await startGame(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       final game = _game(tester);
@@ -278,6 +289,7 @@ void main() {
     );
     await loadCaptureFonts();
     await tester.pumpWidget(const MyApp());
+    await startGame(tester);
     await tester.pump();
     final safe = const Rect.fromLTRB(28, 12, 612, 348);
     for (final finder in [

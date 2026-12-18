@@ -1,5 +1,10 @@
 {
   "@@locale": "pt",
+  "play": "Jogar",
+  "mainMenu": "Menu principal",
+  "leaveMatchTitle": "Abandonar partida?",
+  "leaveMatchDescription": "O progresso desta partida será perdido.",
+  "cancel": "Cancelar",
   "livesCount": "{count, plural, =0{Vidas {count}} =1{Vida {count}} other{Vidas {count}}}",
   "coinsCount": "{count, plural, =0{Moedas {count}} =1{Moeda {count}} other{Moedas {count}}}",
   "waveCount": "Onda {current}/{total}",

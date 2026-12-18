@@ -10,6 +10,7 @@ import 'package:fluttower/l10n/app_localizations.dart';
 import 'package:fluttower/main.dart';
 import 'package:integration_test/integration_test.dart';
 
+import '../test/support/start_game.dart';
 import '../test/support/test_locale.dart';
 import '../test/support/winning_strategy.dart';
 
@@ -47,6 +48,7 @@ void main() {
           );
           addTearDown(() => SystemChrome.setPreferredOrientations([]));
           await tester.pumpWidget(const MyApp());
+          await startGame(tester);
           await orient(tester, landscape);
           await tester.pump(const Duration(milliseconds: 300));
           final strings = AppLocalizations.of(tester.element(finder))!;

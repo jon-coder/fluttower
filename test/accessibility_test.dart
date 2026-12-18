@@ -15,6 +15,7 @@ import 'package:fluttower/game/tower.dart';
 import 'package:fluttower/game/tower_defense_game.dart';
 import 'package:fluttower/main.dart';
 
+import 'support/start_game.dart';
 import 'support/test_locale.dart';
 
 void main() {
@@ -63,6 +64,7 @@ void main() {
     useTestLocale(tester);
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(const MyApp());
+    await startGame(tester);
     await tester.pump(const Duration(milliseconds: 100));
     final finder = find.byType(GameWidget<TowerDefenseGame>);
     final game = tester
@@ -128,6 +130,7 @@ void main() {
     );
     addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(const MyApp());
+    await startGame(tester);
     await tester.pump(const Duration(milliseconds: 100));
     final game = tester
         .state<GameWidgetState<TowerDefenseGame>>(

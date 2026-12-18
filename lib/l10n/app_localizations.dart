@@ -99,6 +99,36 @@ abstract class AppLocalizations {
     Locale('pt', 'BR'),
   ];
 
+  /// No description provided for @play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get play;
+
+  /// No description provided for @mainMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Main menu'**
+  String get mainMenu;
+
+  /// No description provided for @leaveMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave match?'**
+  String get leaveMatchTitle;
+
+  /// No description provided for @leaveMatchDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress in this match will be lost.'**
+  String get leaveMatchDescription;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
   /// No description provided for @livesCount.
   ///
   /// In en, this message translates to:

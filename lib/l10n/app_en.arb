@@ -1,5 +1,10 @@
 {
   "@@locale": "en",
+  "play": "Play",
+  "mainMenu": "Main menu",
+  "leaveMatchTitle": "Leave match?",
+  "leaveMatchDescription": "Progress in this match will be lost.",
+  "cancel": "Cancel",
   "livesCount": "{count, plural, =0{Lives {count}} =1{Life {count}} other{Lives {count}}}",
   "@livesCount": {
     "placeholders": {
