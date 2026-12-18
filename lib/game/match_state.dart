@@ -6,6 +6,7 @@ import 'board.dart';
 import 'combat.dart';
 import 'economy.dart';
 import 'enemy.dart';
+import 'match_event.dart';
 import 'tower.dart';
 import 'wave_controller.dart';
 
@@ -106,7 +107,7 @@ class MatchState extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<Shot> update(double dt) {
+  List<Shot> update(double dt, {List<MatchEvent>? events}) {
     if (!dt.isFinite || dt < 0) {
       throw ArgumentError.value(dt, 'dt', 'Must be finite and non-negative');
     }
@@ -120,7 +121,7 @@ class MatchState extends ChangeNotifier {
     final shots = <Shot>[];
 
     // Resolve attacks at the current positions before advancing the clock.
-    _step(0, shots);
+    _step(0, 0, shots, events);
     var remaining = dt;
     while (remaining > 0 && _phase == MatchPhase.activeWave) {
       // Advance exactly to the next shot, arrival or scheduled spawn.
@@ -132,7 +133,7 @@ class MatchState extends ChangeNotifier {
       for (final enemy in _activeEnemies) {
         step = math.min(step, enemy.timeToBase);
       }
-      _step(step, shots);
+      _step(step, dt - remaining, shots, events);
       remaining -= step;
     }
 
@@ -146,15 +147,27 @@ class MatchState extends ChangeNotifier {
     return shots;
   }
 
-  void _step(double dt, List<Shot> shots) {
-    _removeDefeated();
+  void _step(
+    double dt,
+    double elapsed,
+    List<Shot> shots,
+    List<MatchEvent>? events,
+  ) {
+    _removeDefeated(elapsed, events);
+    final eventTime = elapsed + dt;
     for (final enemy in _activeEnemies) {
       enemy.advance(dt);
     }
 
     final previousCount = _activeEnemies.length;
     _activeEnemies.removeWhere((enemy) => enemy.hasReachedBase);
-    _lives = math.max(0, _lives - (previousCount - _activeEnemies.length));
+    final escapedCount = previousCount - _activeEnemies.length;
+    _lives = math.max(0, _lives - escapedCount);
+    if (events != null) {
+      for (var i = 0; i < escapedCount; i++) {
+        events.add(EscapeEvent(eventTime));
+      }
+    }
 
     // Defeat takes precedence, even on the last enemy of the last wave.
     if (_lives == 0) {
@@ -164,8 +177,14 @@ class MatchState extends ChangeNotifier {
     }
 
     _waves.update(dt);
-    shots.addAll(Combat.update(dt, _towers.values, _activeEnemies));
-    _removeDefeated();
+    final attacks = Combat.update(dt, _towers.values, _activeEnemies);
+    shots.addAll(attacks);
+    if (events != null) {
+      for (final shot in attacks) {
+        events.add(ShotEvent(eventTime, shot));
+      }
+    }
+    _removeDefeated(eventTime, events);
 
     if (pendingEnemies == 0 && _activeEnemies.isEmpty) {
       _phase = currentWave == totalWaves
@@ -174,9 +193,15 @@ class MatchState extends ChangeNotifier {
     }
   }
 
-  void _removeDefeated() {
+  void _removeDefeated(double elapsed, List<MatchEvent>? events) {
     final previousCount = _activeEnemies.length;
-    _activeEnemies.removeWhere((enemy) => !enemy.isAlive);
+    _activeEnemies.removeWhere((enemy) {
+      if (enemy.isAlive) return false;
+      events?.add(
+        EliminationEvent(elapsed, enemy.position, Economy.eliminationReward),
+      );
+      return true;
+    });
     final count = previousCount - _activeEnemies.length;
     _defeatedEnemies += count;
     _economy.creditEliminations(count);
