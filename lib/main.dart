@@ -28,7 +28,7 @@ class _MyAppState extends State<MyApp> {
         body: SafeArea(
           child: Column(
             children: [
-              GameHud(match: _game.match),
+              GameHud(match: _game.match, selection: _game.selection),
               Expanded(
                 child: Stack(
                   fit: StackFit.expand,

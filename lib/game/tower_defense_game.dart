@@ -1,5 +1,6 @@
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import 'board.dart';
@@ -14,7 +15,9 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
   final List<({Shot shot, double remaining})> _shotFlashes = [];
   static const _flashDuration = 0.18;
   BoardLayout layout = BoardLayout(Size.zero);
-  Cell? selectedCell;
+  final ValueNotifier<Cell?> _selection = ValueNotifier(null);
+  ValueListenable<Cell?> get selection => _selection;
+  Cell? get selectedCell => _selection.value;
 
   Tower? get selectedTower {
     final cell = selectedCell;
@@ -32,7 +35,7 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
 
   @override
   void onTapDown(TapDownEvent event) {
-    selectedCell = layout.cellAt(
+    _selection.value = layout.cellAt(
       Offset(event.canvasPosition.x, event.canvasPosition.y),
     );
     final cell = selectedCell;
@@ -54,6 +57,7 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
 
   @override
   void onDispose() {
+    _selection.dispose();
     match.dispose();
     super.onDispose();
   }
@@ -197,7 +201,12 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
     canvas.drawCircle(
       rect.center,
       layout.cellSize * 0.24,
-      Paint()..color = const Color(0xFF9FC9D7),
+      Paint()
+        ..color = switch (tower.level) {
+          1 => const Color(0xFF9FC9D7),
+          2 => const Color(0xFF5BE3D7),
+          _ => const Color(0xFFFFD166),
+        },
     );
     canvas.drawCircle(
       rect.center,

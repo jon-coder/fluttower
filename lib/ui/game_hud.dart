@@ -1,76 +1,225 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../game/board.dart';
 import '../game/match_state.dart';
+import '../game/tower.dart';
 
 class GameHud extends StatelessWidget {
-  const GameHud({super.key, required this.match});
+  const GameHud({super.key, required this.match, required this.selection});
 
   final MatchState match;
+  final ValueListenable<Cell?> selection;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: match,
+      listenable: Listenable.merge([match, selection]),
       builder: (context, child) {
-        final currentWave = match.currentWave == 0 ? 1 : match.currentWave;
-        final status = switch (match.phase) {
-          MatchPhase.preparation => 'Preparação',
-          MatchPhase.activeWave => 'Em combate',
-          MatchPhase.interval => 'Intervalo',
-          MatchPhase.victory || MatchPhase.defeat => 'Partida encerrada',
-        };
+        final cell = selection.value;
+        final tower = cell == null ? null : match.towerAt(cell);
+        final summary = _buildSummary();
+        final panel = _buildSelection(cell, tower);
 
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (match.isFinished) return summary;
+              if (constraints.maxWidth >= 650) {
+                return Row(
                   children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.favorite,
-                          color: Color(0xFFFF816F),
-                          size: 24,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Vidas ${match.lives}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Onda $currentWave/${match.totalWaves}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      status,
-                      style: const TextStyle(color: Color(0xFFB7CFBD)),
-                    ),
+                    Expanded(child: summary),
+                    const SizedBox(width: 16),
+                    Expanded(child: panel),
                   ],
-                ),
-              ),
-              FilledButton(
-                onPressed: match.canStartWave ? match.startWave : null,
-                child: const Text('Iniciar onda'),
-              ),
-            ],
+                );
+              }
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [summary, const SizedBox(height: 8), panel],
+              );
+            },
           ),
         );
       },
     );
   }
+
+  Widget _buildSummary() {
+    final currentWave = match.currentWave == 0 ? 1 : match.currentWave;
+    final status = switch (match.phase) {
+      MatchPhase.preparation => 'Preparação',
+      MatchPhase.activeWave => 'Em combate',
+      MatchPhase.interval => 'Intervalo',
+      MatchPhase.victory || MatchPhase.defeat => 'Partida encerrada',
+    };
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            _stat(
+              Icons.favorite,
+              'Vidas ${match.lives}',
+              const Color(0xFFFF816F),
+            ),
+            _stat(
+              Icons.monetization_on,
+              'Moedas ${match.balance}',
+              const Color(0xFFFFD166),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Onda $currentWave/${match.totalWaves}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    status,
+                    style: const TextStyle(color: Color(0xFFB7CFBD)),
+                  ),
+                  Text(
+                    'Construir: ${Tower.buildCost} moedas',
+                    style: const TextStyle(color: Color(0xFFB7CFBD)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: match.canStartWave ? match.startWave : null,
+              child: const Text('Iniciar onda'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _stat(IconData icon, String text, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: 20),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSelection(Cell? cell, Tower? tower) {
+    final next = tower?.nextLevel;
+    final canUpgrade =
+        match.canStartWave && next != null && match.balance >= next.cost;
+    final String title;
+    final String details;
+    final String? nextEffect;
+    final String? feedback;
+
+    if (tower == null) {
+      title = 'Construção';
+      details = 'Toque em uma célula verde para construir.';
+      nextEffect = null;
+      if (!match.canStartWave) {
+        feedback = 'Construção disponível no intervalo.';
+      } else if (cell != null && !match.board.canBuild(cell)) {
+        feedback = 'A estrada bloqueia a construção.';
+      } else if (match.balance < Tower.buildCost) {
+        feedback = 'Saldo insuficiente para construir.';
+      } else {
+        feedback = null;
+      }
+    } else {
+      title = 'Torre · Nível ${tower.level}';
+      details = 'Dano ${tower.damage} · Raio ${_formatRange(tower.range)}';
+      nextEffect = next == null
+          ? null
+          : 'Próximo: dano ${next.damage} · raio ${_formatRange(next.range)}';
+      if (next == null) {
+        feedback = 'Nível máximo';
+      } else if (!match.canStartWave) {
+        feedback = 'Melhoria disponível no intervalo.';
+      } else if (match.balance < next.cost) {
+        feedback = 'Saldo insuficiente';
+      } else {
+        feedback = null;
+      }
+    }
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 94),
+      decoration: BoxDecoration(
+        color: const Color(0xFF244239),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(details, style: const TextStyle(color: Color(0xFFB7CFBD))),
+                if (nextEffect != null)
+                  Text(
+                    nextEffect,
+                    style: const TextStyle(color: Color(0xFFB7CFBD)),
+                  ),
+                if (feedback != null)
+                  Text(
+                    feedback,
+                    style: const TextStyle(color: Color(0xFFFFD166)),
+                  ),
+              ],
+            ),
+          ),
+          if (tower != null && next != null) ...[
+            const SizedBox(width: 8),
+            FilledButton.tonal(
+              onPressed: canUpgrade ? () => match.upgrade(tower) : null,
+              child: Text('Melhorar (${next.cost})'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _formatRange(double range) => range
+      .toStringAsFixed(range == range.roundToDouble() ? 0 : 1)
+      .replaceAll('.', ',');
 }
 
 class GameResultOverlay extends StatelessWidget {

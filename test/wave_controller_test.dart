@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fluttower/game/board.dart';
 import 'package:fluttower/game/match_state.dart';
 import 'package:fluttower/game/wave_controller.dart';
+
+import 'support/winning_strategy.dart';
 
 void main() {
   test('wave starts once and spawns its first enemy immediately', () {
@@ -123,12 +124,10 @@ void main() {
 
   test('surviving the last enemy of wave five results in victory', () {
     final match = MatchState();
-    for (var row = 0; row < Board.rows; row++) {
-      for (var column = 0; column < Board.columns; column++) {
-        match.build(column, row);
-      }
-    }
     for (var wave = 1; wave <= 5; wave++) {
+      for (final cell in winningBuildsByWave[wave - 1]) {
+        expect(match.build(cell.column, cell.row), isTrue);
+      }
       expect(match.startWave(), isTrue);
       match.update(100);
       expect(match.phase, wave == 5 ? MatchPhase.victory : MatchPhase.interval);

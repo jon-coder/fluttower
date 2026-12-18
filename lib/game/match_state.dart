@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'board.dart';
 import 'combat.dart';
+import 'economy.dart';
 import 'enemy.dart';
 import 'tower.dart';
 import 'wave_controller.dart';
@@ -12,6 +13,7 @@ enum MatchPhase { preparation, activeWave, interval, victory, defeat }
 
 class MatchState extends ChangeNotifier {
   final Board board = Board();
+  final Economy _economy = Economy();
   final List<Enemy> _activeEnemies = [];
   final Map<Cell, Tower> _towers = {};
   late final WaveController _waves = WaveController(
@@ -24,6 +26,7 @@ class MatchState extends ChangeNotifier {
   MatchPhase _phase = MatchPhase.preparation;
 
   int get lives => _lives;
+  int get balance => _economy.balance;
   int get defeatedEnemies => _defeatedEnemies;
   MatchPhase get phase => _phase;
   int get currentWave => _waves.currentWave;
@@ -43,7 +46,19 @@ class MatchState extends ChangeNotifier {
     if (!canStartWave || !board.canBuild(cell) || _towers.containsKey(cell)) {
       return false;
     }
+    if (!_economy.trySpend(Tower.buildCost)) return false;
+
     _towers[cell] = Tower(cell: cell);
+    notifyListeners();
+    return true;
+  }
+
+  bool upgrade(Tower tower) {
+    if (!canStartWave || !identical(_towers[tower.cell], tower)) return false;
+    final next = tower.nextLevel;
+    if (next == null || !_economy.trySpend(next.cost)) return false;
+
+    tower.upgrade();
     notifyListeners();
     return true;
   }
@@ -61,7 +76,12 @@ class MatchState extends ChangeNotifier {
   }
 
   void addEnemy(Enemy enemy) {
-    if (isFinished) return;
+    if (isFinished ||
+        !enemy.isAlive ||
+        enemy.hasReachedBase ||
+        _activeEnemies.contains(enemy)) {
+      return;
+    }
     _phase = MatchPhase.activeWave;
     _activeEnemies.add(enemy);
     notifyListeners();
@@ -138,6 +158,8 @@ class MatchState extends ChangeNotifier {
   void _removeDefeated() {
     final previousCount = _activeEnemies.length;
     _activeEnemies.removeWhere((enemy) => !enemy.isAlive);
-    _defeatedEnemies += previousCount - _activeEnemies.length;
+    final count = previousCount - _activeEnemies.length;
+    _defeatedEnemies += count;
+    _economy.creditEliminations(count);
   }
 }

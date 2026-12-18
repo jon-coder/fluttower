@@ -2,9 +2,13 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluttower/game/board.dart';
+import 'package:fluttower/game/enemy.dart';
 import 'package:fluttower/game/match_state.dart';
+import 'package:fluttower/game/tower.dart';
 import 'package:fluttower/game/tower_defense_game.dart';
 import 'package:fluttower/main.dart';
+
+import 'support/winning_strategy.dart';
 
 void main() {
   testWidgets('App mounts a single game widget', (tester) async {
@@ -42,7 +46,11 @@ void main() {
     expect(game.match.activeEnemies, hasLength(4));
     expect(find.text('Onda 1/5'), findsOneWidget);
     expect(
-      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Iniciar onda'),
+          )
+          .onPressed,
       isNull,
     );
 
@@ -51,7 +59,11 @@ void main() {
     expect(game.match.phase, MatchPhase.interval);
     expect(find.text('Intervalo'), findsOneWidget);
     expect(
-      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Iniciar onda'),
+          )
+          .onPressed,
       isNotNull,
     );
     const intervalCell = (column: 8, row: 0);
@@ -82,14 +94,17 @@ void main() {
     final game = tester
         .state<GameWidgetState<TowerDefenseGame>>(gameWidget)
         .currentGame;
-    final origin = tester.getTopLeft(gameWidget);
     const cell = (column: 2, row: 1);
-    await tester.tapAt(origin + game.layout.cellCenter(cell));
+    await tester.tapAt(
+      tester.getTopLeft(gameWidget) + game.layout.cellCenter(cell),
+    );
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(game.match.towers, hasLength(1));
     expect(game.selectedTower?.cell, cell);
-    await tester.tapAt(origin + game.layout.cellCenter(cell));
+    await tester.tapAt(
+      tester.getTopLeft(gameWidget) + game.layout.cellCenter(cell),
+    );
     await tester.pump(const Duration(milliseconds: 50));
     expect(game.match.towers, hasLength(1));
 
@@ -101,7 +116,9 @@ void main() {
     expect(find.text('Vidas 10'), findsOneWidget);
 
     const blockedCell = (column: 3, row: 1);
-    await tester.tapAt(origin + game.layout.cellCenter(blockedCell));
+    await tester.tapAt(
+      tester.getTopLeft(gameWidget) + game.layout.cellCenter(blockedCell),
+    );
     await tester.pump(const Duration(milliseconds: 50));
     expect(game.match.towers, hasLength(1));
     expect(game.match.towerAt(blockedCell), isNull);
@@ -116,13 +133,11 @@ void main() {
           find.byType(GameWidget<TowerDefenseGame>),
         )
         .currentGame;
-    for (var row = 0; row < Board.rows; row++) {
-      for (var column = 0; column < Board.columns; column++) {
-        game.match.build(column, row);
-      }
-    }
-
     for (var wave = 1; wave <= 5; wave++) {
+      for (final cell in winningBuildsByWave[wave - 1]) {
+        expect(game.match.build(cell.column, cell.row), isTrue);
+      }
+      await tester.pump();
       await tester.tap(find.text('Iniciar onda'));
       await tester.pump();
       expect(find.text('Onda $wave/5'), findsOneWidget);
@@ -133,11 +148,90 @@ void main() {
     expect(find.text('Vitória!'), findsOneWidget);
     expect(find.text('Vidas 10'), findsOneWidget);
     expect(
-      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Iniciar onda'),
+          )
+          .onPressed,
       isNull,
     );
     expect(game.match.startWave(), isFalse);
   });
+
+  for (final size in [const Size(390, 844), const Size(844, 390)]) {
+    testWidgets('HUD shows balance, tower stats and upgrades at $size', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MyApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final gameWidget = find.byType(GameWidget<TowerDefenseGame>);
+      final game = tester
+          .state<GameWidgetState<TowerDefenseGame>>(gameWidget)
+          .currentGame;
+
+      expect(find.text('Moedas 100'), findsOneWidget);
+      expect(find.text('Construir: ${Tower.buildCost} moedas'), findsOneWidget);
+      const cell = (column: 2, row: 1);
+      await tester.tapAt(
+        tester.getTopLeft(gameWidget) + game.layout.cellCenter(cell),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Moedas 50'), findsOneWidget);
+      expect(find.text('Torre · Nível 1'), findsOneWidget);
+      expect(find.text('Dano 10 · Raio 2'), findsOneWidget);
+      expect(find.text('Próximo: dano 15 · raio 2,5'), findsOneWidget);
+
+      await tester.tap(find.text('Melhorar (40)'));
+      await tester.pump();
+      expect(find.text('Moedas 10'), findsOneWidget);
+      expect(find.text('Torre · Nível 2'), findsOneWidget);
+      expect(find.text('Dano 15 · Raio 2,5'), findsOneWidget);
+      expect(find.text('Próximo: dano 25 · raio 3'), findsOneWidget);
+      expect(find.text('Saldo insuficiente'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Melhorar (60)'),
+            )
+            .onPressed,
+        isNull,
+      );
+
+      const otherCell = (column: 3, row: 1);
+      await tester.tapAt(
+        tester.getTopLeft(gameWidget) + game.layout.cellCenter(otherCell),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Saldo insuficiente para construir.'), findsOneWidget);
+      expect(game.match.towers, hasLength(1));
+      expect(game.match.balance, 10);
+
+      await tester.tapAt(
+        tester.getTopLeft(gameWidget) + game.layout.cellCenter(cell),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Torre · Nível 2'), findsOneWidget);
+
+      for (var i = 0; i < 5; i++) {
+        final enemy = Enemy();
+        game.match.addEnemy(enemy);
+        enemy.takeDamage(enemy.hitPoints);
+      }
+      game.match.update(0);
+      await tester.pump();
+      expect(find.text('Moedas 60'), findsOneWidget);
+      await tester.tap(find.text('Melhorar (60)'));
+      await tester.pump();
+      expect(find.text('Moedas 0'), findsOneWidget);
+      expect(find.text('Torre · Nível 3'), findsOneWidget);
+      expect(find.text('Dano 25 · Raio 3'), findsOneWidget);
+      expect(find.text('Nível máximo'), findsOneWidget);
+      expect(find.text('Melhorar (60)'), findsNothing);
+    });
+  }
 
   for (final size in [const Size(390, 844), const Size(844, 390)]) {
     testWidgets('Tapping each curve selects its cell at $size', (tester) async {
