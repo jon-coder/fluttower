@@ -1,0 +1,154 @@
+{
+  "@@locale": "en",
+  "livesCount": "{count, plural, =0{Lives {count}} =1{Life {count}} other{Lives {count}}}",
+  "@livesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coinsCount": "{count, plural, =0{Coins {count}} =1{Coin {count}} other{Coins {count}}}",
+  "@coinsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "waveCount": "Wave {current}/{total}",
+  "@waveCount": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "preparation": "Preparation",
+  "activeWave": "In combat",
+  "interval": "Intermission",
+  "paused": "Paused",
+  "finished": "Match finished",
+  "startWave": "Start wave",
+  "pause": "Pause",
+  "resume": "Resume",
+  "construction": "Build a tower",
+  "buildInstruction": "Tap the grass to build for {cost, plural, =1{{cost} coin} other{{cost} coins}}.",
+  "@buildInstruction": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "blockedRoad": "The road blocks construction.",
+  "insufficientBuild": "Not enough coins to build.",
+  "towerLevel": "Tower · Level {level}",
+  "@towerLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "towerStats": "Damage {damage} · Range {range}",
+  "@towerStats": {
+    "placeholders": {
+      "damage": {
+        "type": "int"
+      },
+      "range": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nextStats": "Next: damage {damage} · range {range}",
+  "@nextStats": {
+    "placeholders": {
+      "damage": {
+        "type": "int"
+      },
+      "range": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "upgrade": "Upgrade ({cost})",
+  "@upgrade": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "insufficientUpgrade": "Not enough coins",
+  "maxLevel": "Maximum level",
+  "enemiesRemaining": "{count, plural, =0{No enemies remaining} =1{1 enemy remaining} other{{count} enemies remaining}}",
+  "@enemiesRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "waveProgress": "Wave progress: {completed}/{total}",
+  "@waveProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pausedTitle": "Match paused",
+  "pausedDescription": "Resume when you are ready.",
+  "victory": "Victory!",
+  "defeat": "Defeat!",
+  "victoryDescription": "You defended the fortress through all five waves.",
+  "defeatDescription": "The fortress lost all its lives.",
+  "playAgain": "Play again",
+  "resultSummary": "Wave {current}/{total} · {lives, plural, =0{0 lives} =1{1 life} other{{lives} lives}}",
+  "@resultSummary": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "lives": {
+        "type": "int"
+      }
+    }
+  },
+  "entrance": "ENTRANCE",
+  "base": "BASE",
+  "boardLabel": "Defense board. {entrance} to {base}.",
+  "@boardLabel": {
+    "placeholders": {
+      "entrance": {
+        "type": "String"
+      },
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "reward": "+{coins}",
+  "@reward": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "gateIntact": "Fortress gate intact",
+  "gateDamaged": "Fortress gate damaged"
+}
