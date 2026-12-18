@@ -1,30 +1,33 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:fluttower/game/board.dart';
+import 'package:fluttower/game/tower_defense_game.dart';
 import 'package:fluttower/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('App mounts a single game widget', (tester) async {
     await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.byType(GameWidget<TowerDefenseGame>), findsOneWidget);
   });
+
+  for (final size in [const Size(390, 844), const Size(844, 390)]) {
+    testWidgets('Tapping each curve selects its cell at $size', (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final game = TowerDefenseGame();
+      await tester.pumpWidget(GameWidget(game: game));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      for (final cell in Board.waypoints) {
+        await tester.tapAt(game.layout.cellCenter(cell));
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(game.selectedCell, cell);
+      }
+      await tester.tapAt(const Offset(1, 1));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(game.selectedCell, isNull);
+    });
+  }
 }
