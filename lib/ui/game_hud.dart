@@ -48,12 +48,14 @@ class GameHud extends StatelessWidget {
 
   Widget _buildSummary() {
     final currentWave = match.currentWave == 0 ? 1 : match.currentWave;
-    final status = switch (match.phase) {
-      MatchPhase.preparation => 'Preparação',
-      MatchPhase.activeWave => 'Em combate',
-      MatchPhase.interval => 'Intervalo',
-      MatchPhase.victory || MatchPhase.defeat => 'Partida encerrada',
-    };
+    final status = match.isPaused
+        ? 'Pausado'
+        : switch (match.phase) {
+            MatchPhase.preparation => 'Preparação',
+            MatchPhase.activeWave => 'Em combate',
+            MatchPhase.interval => 'Intervalo',
+            MatchPhase.victory || MatchPhase.defeat => 'Partida encerrada',
+          };
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -101,9 +103,23 @@ class GameHud extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            FilledButton(
-              onPressed: match.canStartWave ? match.startWave : null,
-              child: const Text('Iniciar onda'),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FilledButton(
+                  onPressed: match.canStartWave ? match.startWave : null,
+                  child: const Text('Iniciar onda'),
+                ),
+                if (!match.isFinished)
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFFB7CFBD)),
+                    ),
+                    onPressed: match.isPaused ? match.resume : match.pause,
+                    child: Text(match.isPaused ? 'Retomar' : 'Pausar'),
+                  ),
+              ],
             ),
           ],
         ),
@@ -144,7 +160,9 @@ class GameHud extends StatelessWidget {
       title = 'Construção';
       details = 'Toque em uma célula verde para construir.';
       nextEffect = null;
-      if (!match.canStartWave) {
+      if (match.isPaused) {
+        feedback = 'Retome a partida para construir.';
+      } else if (!match.canStartWave) {
         feedback = 'Construção disponível no intervalo.';
       } else if (cell != null && !match.board.canBuild(cell)) {
         feedback = 'A estrada bloqueia a construção.';
@@ -161,6 +179,8 @@ class GameHud extends StatelessWidget {
           : 'Próximo: dano ${next.damage} · raio ${_formatRange(next.range)}';
       if (next == null) {
         feedback = 'Nível máximo';
+      } else if (match.isPaused) {
+        feedback = 'Retome a partida para melhorar.';
       } else if (!match.canStartWave) {
         feedback = 'Melhoria disponível no intervalo.';
       } else if (match.balance < next.cost) {
@@ -222,61 +242,93 @@ class GameHud extends StatelessWidget {
       .replaceAll('.', ',');
 }
 
-class GameResultOverlay extends StatelessWidget {
-  const GameResultOverlay({super.key, required this.match});
+class GameOverlay extends StatelessWidget {
+  const GameOverlay({super.key, required this.match, required this.onRestart});
 
   final MatchState match;
+  final VoidCallback onRestart;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: match,
       builder: (context, child) {
-        if (!match.isFinished) return const SizedBox.shrink();
+        if (!match.isFinished && !match.isPaused) {
+          return const SizedBox.shrink();
+        }
 
+        final paused = match.isPaused;
         final won = match.phase == MatchPhase.victory;
+        final icon = paused
+            ? Icons.pause_circle_outline
+            : won
+            ? Icons.emoji_events
+            : Icons.shield_outlined;
+        final color = paused
+            ? const Color(0xFFB7CFBD)
+            : won
+            ? const Color(0xFFFFD166)
+            : const Color(0xFFFF816F);
+        final title = paused
+            ? 'Partida pausada'
+            : won
+            ? 'Vitória!'
+            : 'Derrota!';
+        final description = paused
+            ? 'Use Retomar para continuar.'
+            : won
+            ? 'Você defendeu a base nas cinco ondas.'
+            : 'A base perdeu todas as vidas.';
+
         return ColoredBox(
           color: const Color(0xCC172C27),
-          child: Center(
-            child: Card(
-              color: const Color(0xFF244239),
-              margin: const EdgeInsets.all(24),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 24,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      won ? Icons.emoji_events : Icons.shield_outlined,
-                      color: won
-                          ? const Color(0xFFFFD166)
-                          : const Color(0xFFFF816F),
-                      size: 48,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      won ? 'Vitória!' : 'Derrota!',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxHeight < 260;
+              return Center(
+                child: SingleChildScrollView(
+                  child: Card(
+                    color: const Color(0xFF244239),
+                    margin: EdgeInsets.all(compact ? 12 : 24),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: compact ? 12 : 24,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, color: color, size: compact ? 32 : 48),
+                          const SizedBox(height: 8),
+                          Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: compact ? 22 : 28,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            description,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Color(0xFFB7CFBD)),
+                          ),
+                          if (match.isFinished) ...[
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: onRestart,
+                              child: const Text('Jogar novamente'),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      won
-                          ? 'Você defendeu a base nas cinco ondas.'
-                          : 'A base perdeu todas as vidas.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Color(0xFFB7CFBD)),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         );
       },

@@ -35,6 +35,7 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
 
   @override
   void onTapDown(TapDownEvent event) {
+    if (match.isPaused || match.isFinished) return;
     _selection.value = layout.cellAt(
       Offset(event.canvasPosition.x, event.canvasPosition.y),
     );
@@ -44,7 +45,9 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
 
   @override
   void update(double dt) {
-    super.update(dt);
+    super.update(match.isPaused ? 0 : dt);
+    if (match.isPaused) return;
+
     for (var i = 0; i < _shotFlashes.length; i++) {
       final flash = _shotFlashes[i];
       _shotFlashes[i] = (shot: flash.shot, remaining: flash.remaining - dt);

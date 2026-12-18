@@ -159,6 +159,98 @@ void main() {
   });
 
   for (final size in [const Size(390, 844), const Size(844, 390)]) {
+    testWidgets('pause button freezes game until explicit resume at $size', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MyApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final gameWidget = find.byType(GameWidget<TowerDefenseGame>);
+      final game = tester
+          .state<GameWidgetState<TowerDefenseGame>>(gameWidget)
+          .currentGame;
+      const cell = (column: 1, row: 1);
+      await tester.tapAt(
+        tester.getTopLeft(gameWidget) + game.layout.cellCenter(cell),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('Iniciar onda'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      final enemy = game.match.activeEnemies.single;
+      final tower = game.match.towers.single;
+      await tester.tap(find.text('Pausar'));
+      await tester.pump();
+      final position = enemy.position;
+      final cooldown = tower.cooldownRemaining;
+      final spawnTime = game.match.timeUntilNextSpawn;
+
+      expect(find.text('Partida pausada'), findsOneWidget);
+      expect(find.text('Retomar'), findsOneWidget);
+      expect(game.match.isPaused, isTrue);
+      await tester.pump(const Duration(seconds: 10));
+      expect(enemy.position, position);
+      expect(tower.cooldownRemaining, cooldown);
+      expect(game.match.timeUntilNextSpawn, spawnTime);
+      expect(game.match.activeEnemies, hasLength(1));
+
+      await tester.tap(find.text('Retomar'));
+      await tester.pump();
+      expect(game.match.isPaused, isFalse);
+      expect(find.text('Partida pausada'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(enemy.distanceTravelled, greaterThan(position.x));
+    });
+  }
+
+  testWidgets(
+    'app backgrounding requires explicit resume after foregrounding',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(const MyApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final game = tester
+          .state<GameWidgetState<TowerDefenseGame>>(
+            find.byType(GameWidget<TowerDefenseGame>),
+          )
+          .currentGame;
+      await tester.tap(find.text('Iniciar onda'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      final progress = game.match.activeEnemies.single.distanceTravelled;
+      final spawnTime = game.match.timeUntilNextSpawn;
+      await tester.pump(const Duration(seconds: 10));
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(game.match.isPaused, isTrue);
+      expect(find.text('Retomar'), findsOneWidget);
+      expect(game.match.activeEnemies.single.distanceTravelled, progress);
+      expect(game.match.timeUntilNextSpawn, spawnTime);
+
+      await tester.tap(find.text('Retomar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(game.match.isPaused, isFalse);
+      expect(
+        game.match.activeEnemies.first.distanceTravelled,
+        greaterThan(progress),
+      );
+    },
+  );
+
+  for (final size in [const Size(390, 844), const Size(844, 390)]) {
     testWidgets('HUD shows balance, tower stats and upgrades at $size', (
       tester,
     ) async {

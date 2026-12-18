@@ -24,6 +24,7 @@ class MatchState extends ChangeNotifier {
   int _lives = 10;
   int _defeatedEnemies = 0;
   MatchPhase _phase = MatchPhase.preparation;
+  bool _isPaused = false;
 
   int get lives => _lives;
   int get balance => _economy.balance;
@@ -32,14 +33,31 @@ class MatchState extends ChangeNotifier {
   int get currentWave => _waves.currentWave;
   int get totalWaves => WaveController.waveCount;
   int get pendingEnemies => _waves.pendingEnemies;
+  double get timeUntilNextSpawn => _waves.timeUntilNextSpawn;
+  bool get isPaused => _isPaused;
   bool get canStartWave =>
-      _phase == MatchPhase.preparation || _phase == MatchPhase.interval;
+      !isPaused &&
+      (_phase == MatchPhase.preparation || _phase == MatchPhase.interval);
   bool get isFinished =>
       _phase == MatchPhase.victory || _phase == MatchPhase.defeat;
   List<Enemy> get activeEnemies => List.unmodifiable(_activeEnemies);
   List<Tower> get towers => List.unmodifiable(_towers.values);
 
   Tower? towerAt(Cell cell) => _towers[cell];
+
+  bool pause() {
+    if (isFinished || isPaused) return false;
+    _isPaused = true;
+    notifyListeners();
+    return true;
+  }
+
+  bool resume() {
+    if (!isPaused) return false;
+    _isPaused = false;
+    notifyListeners();
+    return true;
+  }
 
   bool build(int column, int row) {
     final cell = (column: column, row: row);
@@ -77,6 +95,7 @@ class MatchState extends ChangeNotifier {
 
   void addEnemy(Enemy enemy) {
     if (isFinished ||
+        isPaused ||
         !enemy.isAlive ||
         enemy.hasReachedBase ||
         _activeEnemies.contains(enemy)) {
@@ -91,7 +110,7 @@ class MatchState extends ChangeNotifier {
     if (!dt.isFinite || dt < 0) {
       throw ArgumentError.value(dt, 'dt', 'Must be finite and non-negative');
     }
-    if (_phase != MatchPhase.activeWave) return [];
+    if (isPaused || _phase != MatchPhase.activeWave) return [];
 
     final previousPhase = _phase;
     final previousCount = _activeEnemies.length;
