@@ -3,14 +3,23 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
 import 'board.dart';
-import 'enemy.dart';
+import 'combat.dart';
 import 'match_state.dart';
+import 'tower.dart';
 
 class TowerDefenseGame extends FlameGame with TapCallbacks {
-  final Board board = Board();
-  final MatchState match = MatchState()..addEnemy(Enemy());
+  final MatchState match = MatchState();
+  Board get board => match.board;
+
+  final List<({Shot shot, double remaining})> _shotFlashes = [];
+  static const _flashDuration = 0.18;
   BoardLayout layout = BoardLayout(Size.zero);
   Cell? selectedCell;
+
+  Tower? get selectedTower {
+    final cell = selectedCell;
+    return cell == null ? null : match.towerAt(cell);
+  }
 
   @override
   Color backgroundColor() => const Color(0xFF172C27);
@@ -26,12 +35,21 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
     selectedCell = layout.cellAt(
       Offset(event.canvasPosition.x, event.canvasPosition.y),
     );
+    final cell = selectedCell;
+    if (cell != null) match.build(cell.column, cell.row);
   }
 
   @override
   void update(double dt) {
     super.update(dt);
-    match.update(dt);
+    for (var i = 0; i < _shotFlashes.length; i++) {
+      final flash = _shotFlashes[i];
+      _shotFlashes[i] = (shot: flash.shot, remaining: flash.remaining - dt);
+    }
+    _shotFlashes.removeWhere((flash) => flash.remaining <= 0);
+    for (final shot in match.update(dt)) {
+      _shotFlashes.add((shot: shot, remaining: _flashDuration));
+    }
   }
 
   @override
@@ -83,6 +101,31 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
     );
     _drawMarker(canvas, Board.waypoints.last, 'BASE', const Color(0xFF244F78));
 
+    canvas.save();
+    canvas.clipRect(layout.bounds);
+    final tower = selectedTower;
+    if (tower != null) {
+      final center = layout.cellCenter(tower.cell);
+      final radius = tower.range * layout.cellSize;
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()..color = const Color(0x382DE2E6),
+      );
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..color = const Color(0xFF9BE4E8)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = layout.cellSize * 0.04,
+      );
+    }
+
+    for (final tower in match.towers) {
+      _drawTower(canvas, tower);
+    }
+
     for (final enemy in match.activeEnemies) {
       final position = enemy.position;
       final center = layout.positionCenter(position.x, position.y);
@@ -100,7 +143,36 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
           ..style = PaintingStyle.stroke
           ..strokeWidth = layout.cellSize * 0.045,
       );
+
+      final bar = Rect.fromCenter(
+        center: center.translate(0, -layout.cellSize * 0.38),
+        width: layout.cellSize * 0.66,
+        height: layout.cellSize * 0.09,
+      );
+      canvas.drawRect(bar, Paint()..color = const Color(0xFF302626));
+      canvas.drawRect(
+        Rect.fromLTWH(
+          bar.left,
+          bar.top,
+          bar.width * enemy.hitPoints / enemy.maxHitPoints,
+          bar.height,
+        ),
+        Paint()..color = const Color(0xFF85ED83),
+      );
     }
+
+    for (final flash in _shotFlashes) {
+      final target = flash.shot.target;
+      canvas.drawLine(
+        layout.cellCenter(flash.shot.tower.cell),
+        layout.positionCenter(target.x, target.y),
+        Paint()
+          ..color = const Color(0xFFFFD166)
+          ..strokeWidth = layout.cellSize * 0.08
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    canvas.restore();
 
     final selected = selectedCell;
     if (selected != null) {
@@ -114,6 +186,24 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
           ..strokeWidth = layout.cellSize * 0.06,
       );
     }
+  }
+
+  void _drawTower(Canvas canvas, Tower tower) {
+    final rect = layout.cellRect(tower.cell).deflate(layout.cellSize * 0.13);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(layout.cellSize * 0.12)),
+      Paint()..color = const Color(0xFF173F55),
+    );
+    canvas.drawCircle(
+      rect.center,
+      layout.cellSize * 0.24,
+      Paint()..color = const Color(0xFF9FC9D7),
+    );
+    canvas.drawCircle(
+      rect.center,
+      layout.cellSize * 0.12,
+      Paint()..color = const Color(0xFF244F78),
+    );
   }
 
   void _drawMarker(Canvas canvas, Cell cell, String label, Color color) {

@@ -25,6 +25,11 @@ class GameHud extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
+            const Spacer(),
+            FilledButton(
+              onPressed: match.isPreparing ? match.startDemonstration : null,
+              child: const Text('Iniciar combate'),
+            ),
           ],
         ),
       ),
