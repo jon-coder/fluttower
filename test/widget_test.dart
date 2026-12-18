@@ -9,14 +9,17 @@ import 'package:fluttower/game/tower_defense_game.dart';
 import 'package:fluttower/main.dart';
 
 import 'support/winning_strategy.dart';
+import 'support/test_locale.dart';
 
 void main() {
   testWidgets('App mounts a single game widget', (tester) async {
+    useTestLocale(tester);
     await tester.pumpWidget(const MyApp());
     expect(find.byType(GameWidget<TowerDefenseGame>), findsOneWidget);
   });
 
   testWidgets('HUD tracks waves, interval and defeat', (tester) async {
+    useTestLocale(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -45,14 +48,14 @@ void main() {
     expect(find.text('Vidas 9'), findsOneWidget);
     expect(game.match.activeEnemies, hasLength(4));
     expect(find.text('Onda 1/5'), findsOneWidget);
+    expect(find.text('Progresso da onda: 1/5'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Iniciar onda'),
-          )
-          .onPressed,
-      isNull,
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      closeTo(.2, 1e-9),
     );
+    expect(find.text('Iniciar onda'), findsNothing);
 
     await tester.pump(const Duration(seconds: 4));
     expect(find.text('Vidas 5'), findsOneWidget);
@@ -87,6 +90,7 @@ void main() {
   testWidgets('tap builds and selects a tower before starting combat', (
     tester,
   ) async {
+    useTestLocale(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -125,6 +129,7 @@ void main() {
   });
 
   testWidgets('HUD shows victory and prevents a sixth wave', (tester) async {
+    useTestLocale(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -147,14 +152,7 @@ void main() {
 
     expect(find.text('Vitória!'), findsOneWidget);
     expect(find.text('Vidas 10'), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Iniciar onda'),
-          )
-          .onPressed,
-      isNull,
-    );
+    expect(find.text('Iniciar onda'), findsNothing);
     expect(game.match.startWave(), isFalse);
   });
 
@@ -164,6 +162,7 @@ void main() {
     ) async {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      useTestLocale(tester);
       await tester.pumpWidget(const MyApp());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -176,22 +175,23 @@ void main() {
         tester.getTopLeft(gameWidget) + game.layout.cellCenter(cell),
       );
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.tap(find.text('Iniciar onda'));
+      final startButton = find.widgetWithText(FilledButton, 'Iniciar onda');
+      final startButtonSize = tester.getSize(startButton);
+      expect(
+        tester.getSize(find.widgetWithText(OutlinedButton, 'Pausar')),
+        startButtonSize,
+      );
+      await tester.tap(startButton);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
       final enemy = game.match.activeEnemies.single;
       final tower = game.match.towers.single;
-      final startButton = find.widgetWithText(FilledButton, 'Iniciar onda');
-      expect(
-        tester.getSize(find.widgetWithText(OutlinedButton, 'Pausar')),
-        tester.getSize(startButton),
-      );
       await tester.tap(find.text('Pausar'));
       await tester.pump();
       expect(
-        tester.getSize(find.widgetWithText(OutlinedButton, 'Retomar')),
-        tester.getSize(startButton),
+        tester.getSize(find.widgetWithText(FilledButton, 'Retomar')),
+        startButtonSize,
       );
       final position = enemy.position;
       final cooldown = tower.cooldownRemaining;
@@ -219,6 +219,7 @@ void main() {
     'app backgrounding requires explicit resume after foregrounding',
     (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      useTestLocale(tester);
       await tester.pumpWidget(const MyApp());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -265,6 +266,7 @@ void main() {
     ) async {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      useTestLocale(tester);
       await tester.pumpWidget(const MyApp());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -274,7 +276,12 @@ void main() {
           .currentGame;
 
       expect(find.text('Moedas 100'), findsOneWidget);
-      expect(find.text('Construir: ${Tower.buildCost} moedas'), findsOneWidget);
+      expect(
+        find.text(
+          'Toque na grama para construir por ${Tower.buildCost} moedas.',
+        ),
+        findsOneWidget,
+      );
       const cell = (column: 2, row: 1);
       await tester.tapAt(
         tester.getTopLeft(gameWidget) + game.layout.cellCenter(cell),

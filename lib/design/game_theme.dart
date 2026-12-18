@@ -31,7 +31,6 @@ abstract final class GameMetrics {
   static const radius = 12.0;
   static const touchTarget = 48.0;
   static const landscapeHudWidth = 336.0;
-  static const landscapeBreakpoint = 650.0;
   static const selectionStroke = 0.065;
   static const healthWidth = 0.72;
   static const healthHeight = 0.13;

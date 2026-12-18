@@ -21,6 +21,8 @@ class WaveController {
   double _timeUntilNextSpawn = 0;
 
   int get currentWave => _currentWave;
+  int get currentWaveSize =>
+      _currentWave == 0 ? 0 : _waves[_currentWave - 1].count;
   int get pendingEnemies => _pendingEnemies;
   double get timeUntilNextSpawn =>
       _pendingEnemies == 0 ? double.infinity : _timeUntilNextSpawn;

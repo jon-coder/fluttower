@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/painting.dart' show TextPainter, TextSpan, TextStyle;
+
 import '../../design/game_theme.dart';
 import '../board.dart';
 
@@ -8,6 +10,8 @@ import '../board.dart';
 class TerrainArt {
   Picture? _background;
   Picture? _plots;
+  Picture? _labels;
+  (String, String)? _labelText;
 
   void prepare(BoardLayout layout, Board board) {
     dispose();
@@ -167,9 +171,80 @@ class TerrainArt {
     if (showPlots && plots != null) canvas.drawPicture(plots);
   }
 
+  void renderLabels(
+    Canvas canvas,
+    BoardLayout layout,
+    String entrance,
+    String base,
+  ) {
+    // Text stays independent from the illustrated terrain and is re-recorded only on locale changes.
+    if (_labels == null || _labelText != (entrance, base)) {
+      _labels?.dispose();
+      final recorder = PictureRecorder();
+      final labelCanvas = Canvas(recorder);
+      final size = layout.cellSize;
+      final start = layout.cellCenter(Board.waypoints.first);
+      final end = layout.cellCenter(Board.waypoints.last);
+      _label(
+        labelCanvas,
+        entrance,
+        Offset(layout.bounds.left + size * .08, start.dy + size * .54),
+        size,
+        alignRight: false,
+      );
+      _label(
+        labelCanvas,
+        base,
+        Offset(layout.bounds.right - size * .08, end.dy - size * .60),
+        size,
+        alignRight: true,
+      );
+      _labels = recorder.endRecording();
+      _labelText = (entrance, base);
+    }
+    canvas.drawPicture(_labels!);
+  }
+
+  void _label(
+    Canvas canvas,
+    String label,
+    Offset anchor,
+    double size, {
+    required bool alignRight,
+  }) {
+    if (label.isEmpty) return;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: TextStyle(
+          fontFamily: 'Roboto',
+          color: GameColors.text,
+          fontWeight: FontWeight.bold,
+          fontSize: math.max(10, size * .29),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final origin = Offset(
+      alignRight ? anchor.dx - painter.width : anchor.dx,
+      anchor.dy - painter.height / 2,
+    );
+    final rect = (origin & painter.size).inflate(size * .055);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(size * .09)),
+      Paint()..color = GameColors.background.withValues(alpha: .88),
+    );
+    painter.paint(canvas, origin);
+    painter.dispose();
+  }
+
   void dispose() {
     _background?.dispose();
     _plots?.dispose();
+    _labels?.dispose();
+    _labels = null;
+    _labelText = null;
     _background = null;
     _plots = null;
   }

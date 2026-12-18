@@ -34,6 +34,8 @@ class MatchState extends ChangeNotifier {
   int get currentWave => _waves.currentWave;
   int get totalWaves => WaveController.waveCount;
   int get pendingEnemies => _waves.pendingEnemies;
+  int get waveSize => _waves.currentWaveSize;
+  int get enemiesRemaining => pendingEnemies + _activeEnemies.length;
   double get timeUntilNextSpawn => _waves.timeUntilNextSpawn;
   bool get isPaused => _isPaused;
   bool get canStartWave =>

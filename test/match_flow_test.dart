@@ -6,6 +6,7 @@ import 'package:fluttower/game/tower_defense_game.dart';
 import 'package:fluttower/main.dart';
 
 import 'support/winning_strategy.dart';
+import 'support/test_locale.dart';
 
 TowerDefenseGame currentGame(WidgetTester tester) => tester
     .state<GameWidgetState<TowerDefenseGame>>(
@@ -64,6 +65,7 @@ void main() {
     testWidgets('lose without towers and restart at $size', (tester) async {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      useTestLocale(tester);
       await tester.pumpWidget(const MyApp());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -84,6 +86,7 @@ void main() {
   testWidgets('win all five waves with affordable purchases and restart', (
     tester,
   ) async {
+    useTestLocale(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));

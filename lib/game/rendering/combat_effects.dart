@@ -41,6 +41,7 @@ class CombatEffects {
   final _effects = <TimedEffect>[];
   final _appearances = <Cell, TowerAppearance>{};
   final basePulse = ValueNotifier<double>(0);
+  String Function(int) rewardLabel = (reward) => "+$reward";
 
   Iterable<TimedEffect> get active => List.unmodifiable(_effects);
 
@@ -142,7 +143,7 @@ class CombatEffects {
           }
           _label(
             canvas,
-            '+$reward',
+            rewardLabel(reward),
             origin.translate(0, -size * (.28 + effect.progress * .6)),
             layout,
             opacity,

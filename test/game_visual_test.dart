@@ -1,16 +1,15 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluttower/game/tower_defense_game.dart';
 import 'package:fluttower/game/match_state.dart';
 import 'package:fluttower/game/match_event.dart';
 
 import 'support/winning_strategy.dart';
+import 'support/test_locale.dart';
+import 'support/visual_capture.dart';
 
 import 'package:fluttower/main.dart';
 
@@ -22,8 +21,9 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       if (destination.isNotEmpty) {
         Directory(destination).createSync(recursive: true);
-        await _loadCaptureFonts();
+        await loadCaptureFonts();
       }
+      useTestLocale(tester);
       final boundary = GlobalKey();
       await tester.pumpWidget(
         RepaintBoundary(key: boundary, child: const MyApp()),
@@ -37,7 +37,7 @@ void main() {
       Future<void> capture(String state) async {
         if (destination.isEmpty) return;
         final name = '${size.width.toInt()}x${size.height.toInt()}-$state.png';
-        await _captureFrame(tester, boundary, '$destination/$name');
+        await captureFrame(tester, boundary, '$destination/$name');
       }
 
       await capture('preparation');
@@ -88,8 +88,9 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
         if (recording.isNotEmpty) {
           Directory('$recording/frames').createSync(recursive: true);
-          await _loadCaptureFonts();
+          await loadCaptureFonts();
         }
+        useTestLocale(tester);
         final boundary = GlobalKey();
         await tester.pumpWidget(
           RepaintBoundary(key: boundary, child: const MyApp()),
@@ -123,7 +124,7 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(seconds: 1));
           if (recording.isNotEmpty) {
-            await _captureFrame(tester, boundary, '$recording/levels.png');
+            await captureFrame(tester, boundary, '$recording/levels.png');
           }
           return;
         }
@@ -137,7 +138,7 @@ void main() {
           final filename =
               '$recording/frames/${frame.toString().padLeft(4, '0')}.png';
           if (recording.isNotEmpty) {
-            await _captureFrame(tester, boundary, filename);
+            await captureFrame(tester, boundary, filename);
           }
           for (final effect in game.effects.active) {
             final name = switch (effect.event) {
@@ -158,42 +159,4 @@ void main() {
       },
     );
   }
-}
-
-Future<void> _loadCaptureFonts() async {
-  final sdk = File(Platform.resolvedExecutable).parent.parent.parent.parent;
-  final path = '${sdk.path}/artifacts/material_fonts';
-  final loader = FontLoader('Roboto')
-    ..addFont(
-      Future.value(
-        ByteData.sublistView(
-          File('$path/Roboto-Regular.ttf').readAsBytesSync(),
-        ),
-      ),
-    );
-  await loader.load();
-  final icons = FontLoader('MaterialIcons')
-    ..addFont(
-      Future.value(
-        ByteData.sublistView(
-          File('$path/MaterialIcons-Regular.otf').readAsBytesSync(),
-        ),
-      ),
-    );
-  await icons.load();
-}
-
-Future<void> _captureFrame(
-  WidgetTester tester,
-  GlobalKey boundary,
-  String filename,
-) async {
-  final render =
-      boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  await tester.runAsync(() async {
-    final image = await render.toImage(pixelRatio: 1);
-    final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
-    File(filename).writeAsBytesSync(bytes.buffer.asUint8List());
-    image.dispose();
-  });
 }

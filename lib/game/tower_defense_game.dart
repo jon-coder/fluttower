@@ -22,6 +22,18 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
 
   final effects = CombatEffects();
   final _terrain = TerrainArt();
+  String entranceLabel = '';
+  String baseLabel = '';
+
+  void localize({
+    required String entrance,
+    required String base,
+    required String Function(int) reward,
+  }) {
+    entranceLabel = entrance;
+    baseLabel = base;
+    effects.rewardLabel = reward;
+  }
 
   void _syncTowers() => effects.syncTowers(match.towers);
 
@@ -85,9 +97,10 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
 
     final art = PieceArt(layout);
     _terrain.render(canvas, showPlots: match.canStartWave);
+    _terrain.renderLabels(canvas, layout, entranceLabel, baseLabel);
     canvas.save();
     canvas.clipRect(layout.bounds);
-    final tower = selectedTower;
+    final tower = match.isFinished ? null : selectedTower;
     if (tower != null) art.range(canvas, tower);
     for (final tower in match.towers) {
       art.tower(canvas, tower, effects.appearance(tower));
@@ -99,7 +112,7 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
     effects.render(canvas, layout);
     canvas.restore();
 
-    final selected = selectedCell;
+    final selected = match.isFinished ? null : selectedCell;
     if (selected != null) {
       art.selection(canvas, selected, buildable: board.canBuild(selected));
     }
