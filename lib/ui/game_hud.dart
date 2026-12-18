@@ -7,10 +7,16 @@ import '../game/match_state.dart';
 import '../game/tower.dart';
 
 class GameHud extends StatelessWidget {
-  const GameHud({super.key, required this.match, required this.selection});
+  const GameHud({
+    super.key,
+    required this.match,
+    required this.selection,
+    required this.basePulse,
+  });
 
   final MatchState match;
   final ValueListenable<Cell?> selection;
+  final ValueListenable<double> basePulse;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +72,21 @@ class GameHud extends StatelessWidget {
           spacing: 12,
           runSpacing: 4,
           children: [
-            _stat(Icons.favorite, 'Vidas ${match.lives}', GameColors.danger),
+            ValueListenableBuilder<double>(
+              valueListenable: basePulse,
+              child: _stat(
+                Icons.favorite,
+                'Vidas ${match.lives}',
+                GameColors.danger,
+              ),
+              builder: (context, pulse, child) => DecoratedBox(
+                decoration: BoxDecoration(
+                  color: GameColors.danger.withValues(alpha: pulse * .32),
+                  borderRadius: BorderRadius.circular(GameMetrics.radius),
+                ),
+                child: Transform.scale(scale: 1 + pulse * .09, child: child),
+              ),
+            ),
             _stat(
               Icons.monetization_on,
               'Moedas ${match.balance}',

@@ -5,17 +5,26 @@ import 'package:flutter/material.dart';
 
 import '../design/game_theme.dart';
 import 'board.dart';
-import 'combat.dart';
+import 'match_event.dart';
 import 'match_state.dart';
 import 'tower.dart';
-import 'rendering/reference_art.dart';
+import 'rendering/combat_effects.dart';
+import 'rendering/piece_art.dart';
+import 'rendering/terrain_art.dart';
 
 class TowerDefenseGame extends FlameGame with TapCallbacks {
+  TowerDefenseGame() {
+    match.addListener(_syncTowers);
+  }
+
   final MatchState match = MatchState();
   Board get board => match.board;
 
-  final List<({Shot shot, double remaining})> _shotFlashes = [];
-  static const _flashDuration = 0.18;
+  final effects = CombatEffects();
+  final _terrain = TerrainArt();
+
+  void _syncTowers() => effects.syncTowers(match.towers);
+
   BoardLayout layout = BoardLayout(Size.zero);
   final ValueNotifier<Cell?> _selection = ValueNotifier(null);
   ValueListenable<Cell?> get selection => _selection;
@@ -32,7 +41,11 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
-    layout = BoardLayout(Size(size.x, size.y));
+    final next = BoardLayout(Size(size.x, size.y));
+    if (layout.bounds != next.bounds) {
+      layout = next;
+      _terrain.prepare(layout, board);
+    }
   }
 
   @override
@@ -50,18 +63,16 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
     super.update(match.isPaused ? 0 : dt);
     if (match.isPaused) return;
 
-    for (var i = 0; i < _shotFlashes.length; i++) {
-      final flash = _shotFlashes[i];
-      _shotFlashes[i] = (shot: flash.shot, remaining: flash.remaining - dt);
-    }
-    _shotFlashes.removeWhere((flash) => flash.remaining <= 0);
-    for (final shot in match.update(dt)) {
-      _shotFlashes.add((shot: shot, remaining: _flashDuration));
-    }
+    final events = <MatchEvent>[];
+    match.update(dt, events: events);
+    effects.advance(dt, events);
   }
 
   @override
   void onDispose() {
+    match.removeListener(_syncTowers);
+    _terrain.dispose();
+    effects.dispose();
     _selection.dispose();
     match.dispose();
     super.onDispose();
@@ -72,30 +83,20 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
     super.render(canvas);
     if (layout.cellSize <= 0) return;
 
-    final art = ReferenceArt(layout);
-    art.terrain(canvas, board, showPlots: match.canStartWave);
+    final art = PieceArt(layout);
+    _terrain.render(canvas, showPlots: match.canStartWave);
     canvas.save();
     canvas.clipRect(layout.bounds);
     final tower = selectedTower;
     if (tower != null) art.range(canvas, tower);
     for (final tower in match.towers) {
-      art.tower(canvas, tower);
+      art.tower(canvas, tower, effects.appearance(tower));
     }
     for (final enemy in match.activeEnemies) {
       art.enemy(canvas, enemy);
     }
 
-    for (final flash in _shotFlashes) {
-      final target = flash.shot.target;
-      canvas.drawLine(
-        layout.cellCenter(flash.shot.tower.cell),
-        layout.positionCenter(target.x, target.y),
-        Paint()
-          ..color = GameColors.economy
-          ..strokeWidth = layout.cellSize * 0.08
-          ..strokeCap = StrokeCap.round,
-      );
-    }
+    effects.render(canvas, layout);
     canvas.restore();
 
     final selected = selectedCell;

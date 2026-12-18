@@ -5,66 +5,13 @@ import '../../design/game_theme.dart';
 import '../board.dart';
 import '../enemy.dart';
 import '../tower.dart';
+import 'combat_effects.dart';
 
-/// Playable art reference for the forest fortress, in board-cell units.
-class ReferenceArt {
-  const ReferenceArt(this.layout);
+/// Forest fortress pieces, drawn in board-cell units.
+class PieceArt {
+  const PieceArt(this.layout);
 
   final BoardLayout layout;
-
-  void terrain(Canvas canvas, Board board, {required bool showPlots}) {
-    final size = layout.cellSize;
-    canvas.drawRect(layout.bounds, Paint()..color = GameColors.moss);
-    for (var row = 0; row < Board.rows; row++) {
-      for (var column = 0; column < Board.columns; column++) {
-        final cell = (column: column, row: row);
-        final rect = layout.cellRect(cell);
-        if (board.roadCells.contains(cell)) {
-          canvas.drawRect(rect, Paint()..color = GameColors.sandEdge);
-          continue;
-        }
-        final seed = (column * 17 + row * 31) % 7;
-        if (seed < 3) {
-          canvas.drawRect(rect, Paint()..color = GameColors.mossLight);
-        }
-        final tuft =
-            rect.topLeft + Offset(size * (.20 + seed * .07), size * .27);
-        final grass = Paint()
-          ..color = GameColors.grassDetail
-          ..strokeWidth = size * .025
-          ..strokeCap = StrokeCap.round;
-        canvas.drawLine(tuft, tuft.translate(-size * .05, -size * .10), grass);
-        canvas.drawLine(tuft, tuft.translate(size * .06, -size * .07), grass);
-        if (showPlots) {
-          final plot = rect.deflate(size * .12);
-          _corners(canvas, plot, size * .12, GameColors.mossDark, size * .027);
-        }
-      }
-    }
-
-    final route = Path();
-    final start = layout.cellCenter(Board.waypoints.first);
-    final end = layout.cellCenter(Board.waypoints.last);
-    route.moveTo(layout.bounds.left, start.dy);
-    for (final waypoint in Board.waypoints) {
-      final center = layout.cellCenter(waypoint);
-      route.lineTo(center.dx, center.dy);
-    }
-    route.lineTo(layout.bounds.right, end.dy);
-    canvas.save();
-    canvas.clipRect(layout.bounds);
-    canvas.drawPath(
-      route,
-      Paint()
-        ..color = GameColors.sand
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = size * .87
-        ..strokeJoin = StrokeJoin.round,
-    );
-    _piece(canvas, start, () => _entrance(canvas));
-    _piece(canvas, end, () => _gate(canvas));
-    canvas.restore();
-  }
 
   void range(Canvas canvas, Tower tower) {
     final center = layout.cellCenter(tower.cell);
@@ -100,64 +47,102 @@ class ReferenceArt {
     }
   }
 
-  void tower(Canvas canvas, Tower tower) {
+  void tower(Canvas canvas, Tower tower, TowerAppearance appearance) {
     _piece(canvas, layout.cellCenter(tower.cell), () {
       _oval(
         canvas,
         const Rect.fromLTWH(-.43, -.17, .86, .62),
         GameColors.shadow,
       );
-      final plinth = RRect.fromRectAndRadius(
-        const Rect.fromLTWH(-.40, -.36, .80, .75),
-        const Radius.circular(.12),
-      );
-      canvas.drawRRect(plinth, Paint()..color = GameColors.stoneDark);
+      canvas.save();
+      final assembly = appearance.assembly;
+      canvas.scale(.65 + assembly * .35, .55 + assembly * .45);
+      final level = tower.level;
+      final base = switch (level) {
+        1 => const Rect.fromLTWH(-.33, -.33, .66, .68),
+        2 => const Rect.fromLTWH(-.40, -.36, .80, .75),
+        _ => const Rect.fromLTWH(-.44, -.40, .88, .82),
+      };
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(-.35, -.40, .70, .68),
-          const Radius.circular(.10),
-        ),
+        RRect.fromRectAndRadius(base, const Radius.circular(.10)),
+        Paint()..color = GameColors.stoneDark,
+      );
+      final upper = base.deflate(.045).translate(0, -.035);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(upper, const Radius.circular(.09)),
         Paint()..color = GameColors.stone,
       );
+      final top = upper.deflate(.055).translate(0, -.028);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(-.29, -.34, .58, .52),
-          const Radius.circular(.08),
-        ),
+        RRect.fromRectAndRadius(top, const Radius.circular(.07)),
         Paint()..color = GameColors.stoneLight,
       );
-      _rect(
-        canvas,
-        const Rect.fromLTWH(-.25, -.29, .50, .40),
-        GameColors.stoneDark,
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(top.deflate(.065), const Radius.circular(.065)),
+        Paint()..color = GameColors.stoneDark,
       );
-      for (final x in [-.34, .21]) {
-        for (final y in [-.35, .13]) {
-          _rect(canvas, Rect.fromLTWH(x, y, .13, .13), GameColors.stoneLight);
+      if (level >= 2) {
+        for (final x in [base.left, base.right - .15]) {
+          for (final y in [base.top - .035, base.bottom - .20]) {
+            _rect(canvas, Rect.fromLTWH(x, y, .15, .16), GameColors.stoneLight);
+          }
         }
+      }
+      if (level == 3) {
+        for (final x in [-.48, .34]) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(x, -.16, .14, .34),
+              const Radius.circular(.035),
+            ),
+            Paint()..color = GameColors.stone,
+          );
+        }
+        _rect(
+          canvas,
+          const Rect.fromLTWH(-.22, .22, .44, .10),
+          GameColors.economy,
+        );
       }
       final count = tower.level;
       for (var i = 0; i < count; i++) {
-        final x = (i - (count - 1) / 2) * .19;
+        final x = (i - (count - 1) / 2) * .23;
+        final light = appearance.crystalLight(i);
         canvas.save();
         canvas.translate(x, -.08);
+        canvas.scale(.85 + light * .15);
         final crystal = Path()
           ..moveTo(0, -.27)
           ..lineTo(.12, -.07)
           ..lineTo(0, .14)
           ..lineTo(-.12, -.07)
           ..close();
-        canvas.drawPath(crystal, Paint()..color = GameColors.selection);
+        canvas.drawCircle(
+          const Offset(0, -.04),
+          .19,
+          Paint()..color = GameColors.selection.withValues(alpha: light * .20),
+        );
+        canvas.drawPath(
+          crystal,
+          Paint()
+            ..color = Color.lerp(
+              GameColors.stoneDark,
+              GameColors.selection,
+              light,
+            )!,
+        );
         canvas.drawPath(
           Path()
             ..moveTo(0, -.27)
             ..lineTo(0, .14)
             ..lineTo(-.12, -.07)
             ..close(),
-          Paint()..color = GameColors.text,
+          Paint()
+            ..color = Color.lerp(GameColors.stone, GameColors.text, light)!,
         );
         canvas.restore();
       }
+      canvas.restore();
     });
   }
 
@@ -176,12 +161,20 @@ class ReferenceArt {
         ..color = GameColors.shell
         ..strokeWidth = .07
         ..strokeCap = StrokeCap.round;
-      for (final x in [-.18, -.02, .14]) {
+      for (var index = 0; index < 3; index++) {
+        final x = -.18 + index * .16;
         for (final side in [-1.0, 1.0]) {
+          final stride =
+              math.sin(
+                enemy.distanceTravelled * math.pi * 9 +
+                    index * math.pi +
+                    (side > 0 ? math.pi : 0),
+              ) *
+              .09;
           final root = Offset(x, .12 * side);
-          final joint = Offset(x - .06, .24 * side);
+          final joint = Offset(x - .06 + stride * .5, .24 * side);
           canvas.drawLine(root, joint, leg);
-          canvas.drawLine(joint, Offset(x + .04, .31 * side), leg);
+          canvas.drawLine(joint, Offset(x + .04 + stride, .31 * side), leg);
         }
       }
       _oval(
@@ -212,7 +205,7 @@ class ReferenceArt {
       canvas.restore();
       final bar = Rect.fromCenter(
         center: const Offset(0, -.42),
-        width: GameMetrics.healthWidth,
+        width: GameMetrics.healthWidth * .89,
         height: GameMetrics.healthHeight,
       );
       _rect(canvas, bar.inflate(.025), GameColors.shell);
@@ -257,60 +250,6 @@ class ReferenceArt {
     canvas.scale(layout.cellSize);
     draw();
     canvas.restore();
-  }
-
-  void _entrance(Canvas canvas) {
-    for (final y in [-.37, .18]) {
-      final rock = Path()
-        ..moveTo(-.46, y)
-        ..lineTo(-.18, y - .08)
-        ..lineTo(.16, y + .03)
-        ..lineTo(.24, y + .19)
-        ..lineTo(-.43, y + .23)
-        ..close();
-      canvas.drawPath(rock, Paint()..color = GameColors.stoneDark);
-      canvas.drawPath(
-        Path()
-          ..moveTo(-.41, y)
-          ..lineTo(-.18, y - .06)
-          ..lineTo(.13, y + .04)
-          ..lineTo(-.25, y + .10)
-          ..close(),
-        Paint()..color = GameColors.stone,
-      );
-    }
-    final arrow = Path()
-      ..moveTo(-.20, -.09)
-      ..lineTo(.19, -.09)
-      ..lineTo(.19, -.19)
-      ..lineTo(.43, 0)
-      ..lineTo(.19, .19)
-      ..lineTo(.19, .09)
-      ..lineTo(-.20, .09)
-      ..close();
-    canvas.drawPath(arrow, Paint()..color = GameColors.shell);
-  }
-
-  void _gate(Canvas canvas) {
-    _rect(
-      canvas,
-      const Rect.fromLTWH(-.30, -.45, .65, .9),
-      GameColors.stoneDark,
-    );
-    _rect(canvas, const Rect.fromLTWH(-.24, -.22, .55, .44), GameColors.shell);
-    for (final y in [-.44, .24]) {
-      _rect(canvas, Rect.fromLTWH(-.36, y, .70, .20), GameColors.stone);
-      for (final x in [-.36, -.08, .20]) {
-        _rect(
-          canvas,
-          Rect.fromLTWH(x, y - .035, .15, .12),
-          GameColors.stoneLight,
-        );
-      }
-    }
-    for (final x in [-.18, -.04, .10, .24]) {
-      _rect(canvas, Rect.fromLTWH(x, -.21, .055, .42), GameColors.economy);
-    }
   }
 
   double _heading(double distance) {

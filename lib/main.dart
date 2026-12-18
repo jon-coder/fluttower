@@ -58,6 +58,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 final hud = GameHud(
                   match: _game.match,
                   selection: _game.selection,
+                  basePulse: _game.effects.basePulse,
                 );
                 final scene = Expanded(
                   child: Stack(

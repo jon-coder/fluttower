@@ -42,6 +42,8 @@ Future<void> expectCleanRestart(
   expect(match.timeUntilNextSpawn, double.infinity);
   expect(match.isPaused, isFalse);
   expect(game.selectedCell, isNull);
+  expect(game.effects.active, isEmpty);
+  expect(game.effects.basePulse.value, 0);
   expect(find.text('Vidas 10'), findsOneWidget);
   expect(find.text('Moedas 100'), findsOneWidget);
   expect(find.text('Jogar novamente'), findsNothing);
