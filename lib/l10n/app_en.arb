@@ -150,5 +150,55 @@
     }
   },
   "gateIntact": "Fortress gate intact",
-  "gateDamaged": "Fortress gate damaged"
+  "gateDamaged": "Fortress gate damaged",
+  "buildCell": "Build tower at column {column}, row {row}, for {cost} coins",
+  "@buildCell": {
+    "placeholders": {
+      "column": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      },
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "towerCell": "Select level {level} tower at column {column}, row {row}",
+  "@towerCell": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "roadCell": "Road at column {column}, row {row}. Construction blocked.",
+  "@roadCell": {
+    "placeholders": {
+      "column": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "unaffordableCell": "Grass at column {column}, row {row}. Not enough coins.",
+  "@unaffordableCell": {
+    "placeholders": {
+      "column": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      }
+    }
+  }
 }

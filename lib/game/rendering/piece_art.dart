@@ -9,9 +9,10 @@ import 'combat_effects.dart';
 
 /// Forest fortress pieces, drawn in board-cell units.
 class PieceArt {
-  const PieceArt(this.layout);
+  const PieceArt(this.layout, {this.reduceMotion = false});
 
   final BoardLayout layout;
+  final bool reduceMotion;
 
   void range(Canvas canvas, Tower tower) {
     final center = layout.cellCenter(tower.cell);
@@ -55,7 +56,7 @@ class PieceArt {
         GameColors.shadow,
       );
       canvas.save();
-      final assembly = appearance.assembly;
+      final assembly = reduceMotion ? 1.0 : appearance.assembly;
       canvas.scale(.65 + assembly * .35, .55 + assembly * .45);
       final level = tower.level;
       final base = switch (level) {
@@ -107,7 +108,7 @@ class PieceArt {
       final count = tower.level;
       for (var i = 0; i < count; i++) {
         final x = (i - (count - 1) / 2) * .23;
-        final light = appearance.crystalLight(i);
+        final light = reduceMotion ? 1.0 : appearance.crystalLight(i);
         canvas.save();
         canvas.translate(x, -.08);
         canvas.scale(.85 + light * .15);
@@ -164,13 +165,14 @@ class PieceArt {
       for (var index = 0; index < 3; index++) {
         final x = -.18 + index * .16;
         for (final side in [-1.0, 1.0]) {
-          final stride =
-              math.sin(
-                enemy.distanceTravelled * math.pi * 9 +
-                    index * math.pi +
-                    (side > 0 ? math.pi : 0),
-              ) *
-              .09;
+          final stride = reduceMotion
+              ? 0.0
+              : math.sin(
+                      enemy.distanceTravelled * math.pi * 9 +
+                          index * math.pi +
+                          (side > 0 ? math.pi : 0),
+                    ) *
+                    .09;
           final root = Offset(x, .12 * side);
           final joint = Offset(x - .06 + stride * .5, .24 * side);
           canvas.drawLine(root, joint, leg);

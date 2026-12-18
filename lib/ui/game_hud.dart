@@ -27,6 +27,7 @@ class GameHud extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return ListenableBuilder(
       listenable: match,
       builder: (context, _) {
@@ -65,7 +66,7 @@ class GameHud extends StatelessWidget {
                           ),
                         ),
                         child: Transform.scale(
-                          scale: 1 + pulse * .065,
+                          scale: reduceMotion ? 1 : 1 + pulse * .065,
                           child: child,
                         ),
                       ),

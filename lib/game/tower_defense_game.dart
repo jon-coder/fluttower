@@ -62,11 +62,14 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
 
   @override
   void onTapDown(TapDownEvent event) {
-    if (match.isPaused || match.isFinished) return;
-    _selection.value = layout.cellAt(
-      Offset(event.canvasPosition.x, event.canvasPosition.y),
+    selectCell(
+      layout.cellAt(Offset(event.canvasPosition.x, event.canvasPosition.y)),
     );
-    final cell = selectedCell;
+  }
+
+  void selectCell(Cell? cell) {
+    if (match.isPaused || match.isFinished) return;
+    _selection.value = cell;
     if (cell != null) match.build(cell.column, cell.row);
   }
 
@@ -95,7 +98,7 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
     super.render(canvas);
     if (layout.cellSize <= 0) return;
 
-    final art = PieceArt(layout);
+    final art = PieceArt(layout, reduceMotion: effects.reduceMotion);
     _terrain.render(canvas, showPlots: match.canStartWave);
     _terrain.renderLabels(canvas, layout, entranceLabel, baseLabel);
     canvas.save();

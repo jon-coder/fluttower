@@ -320,6 +320,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fortress gate damaged'**
   String get gateDamaged;
+
+  /// No description provided for @buildCell.
+  ///
+  /// In en, this message translates to:
+  /// **'Build tower at column {column}, row {row}, for {cost} coins'**
+  String buildCell(int column, int row, int cost);
+
+  /// No description provided for @towerCell.
+  ///
+  /// In en, this message translates to:
+  /// **'Select level {level} tower at column {column}, row {row}'**
+  String towerCell(int level, int column, int row);
+
+  /// No description provided for @roadCell.
+  ///
+  /// In en, this message translates to:
+  /// **'Road at column {column}, row {row}. Construction blocked.'**
+  String roadCell(int column, int row);
+
+  /// No description provided for @unaffordableCell.
+  ///
+  /// In en, this message translates to:
+  /// **'Grass at column {column}, row {row}. Not enough coins.'**
+  String unaffordableCell(int column, int row);
 }
 
 class _AppLocalizationsDelegate

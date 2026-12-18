@@ -41,6 +41,15 @@ class CombatEffects {
   final _effects = <TimedEffect>[];
   final _appearances = <Cell, TowerAppearance>{};
   final basePulse = ValueNotifier<double>(0);
+  bool _reduceMotion = false;
+
+  bool get reduceMotion => _reduceMotion;
+  set reduceMotion(bool value) {
+    if (_reduceMotion == value) return;
+    _reduceMotion = value;
+    _updateBaseSignal();
+  }
+
   String Function(int) rewardLabel = (reward) => "+$reward";
 
   Iterable<TimedEffect> get active => List.unmodifiable(_effects);
@@ -71,13 +80,19 @@ class CombatEffects {
       if (effect.progress < 1) _effects.add(effect);
     }
     _effects.removeWhere((effect) => effect.progress >= 1);
+    _updateBaseSignal();
+  }
+
+  void _updateBaseSignal() {
     var pulse = 0.0;
     for (final effect in _effects) {
       if (effect.event is EscapeEvent) {
         pulse = math.max(
           pulse,
-          (1 - effect.progress) *
-              (.65 + .35 * math.cos(effect.progress * math.pi * 4)),
+          reduceMotion
+              ? 1.0
+              : (1 - effect.progress) *
+                    (.65 + .35 * math.cos(effect.progress * math.pi * 4)),
         );
       }
     }
@@ -93,7 +108,8 @@ class CombatEffects {
   void render(Canvas canvas, BoardLayout layout) {
     final size = layout.cellSize;
     for (final effect in _effects) {
-      final opacity = 1 - effect.progress;
+      final progress = reduceMotion ? 0.0 : effect.progress;
+      final opacity = 1 - progress;
       switch (effect.event) {
         case ShotEvent(:final shot):
           final source = layout.cellCenter(shot.tower.cell);
@@ -116,12 +132,12 @@ class CombatEffects {
           );
           canvas.drawCircle(
             source,
-            size * (.13 + effect.progress * .1),
+            size * (.13 + progress * .1),
             Paint()..color = GameColors.selection.withValues(alpha: opacity),
           );
           canvas.drawCircle(
             target,
-            size * (.12 + effect.progress * .2),
+            size * (.12 + progress * .2),
             Paint()
               ..color = GameColors.text.withValues(alpha: opacity)
               ..style = PaintingStyle.stroke
@@ -129,12 +145,12 @@ class CombatEffects {
           );
         case EliminationEvent(:final position, :final reward):
           final origin = layout.positionCenter(position.x, position.y);
-          for (var i = 0; i < 4; i++) {
+          for (var i = 0; i < (reduceMotion ? 0 : 4); i++) {
             final angle = i * math.pi / 2 + math.pi / 4;
             final offset =
                 Offset(math.cos(angle), math.sin(angle)) *
                 size *
-                (.12 + effect.progress * .35);
+                (.12 + progress * .35);
             canvas.drawCircle(
               origin + offset,
               size * .045 * opacity,
@@ -144,9 +160,8 @@ class CombatEffects {
           _label(
             canvas,
             rewardLabel(reward),
-            origin.translate(0, -size * (.28 + effect.progress * .6)),
+            origin.translate(0, -size * (.28 + progress * .6)),
             layout,
-            opacity,
           );
         case EscapeEvent():
           // The gate and HUD pulse share this event's timeline.
@@ -170,13 +185,7 @@ class CombatEffects {
     }
   }
 
-  void _label(
-    Canvas canvas,
-    String label,
-    Offset center,
-    BoardLayout layout,
-    double opacity,
-  ) {
+  void _label(Canvas canvas, String label, Offset center, BoardLayout layout) {
     final size = layout.cellSize;
     final text = TextPainter(
       text: TextSpan(
@@ -185,7 +194,7 @@ class CombatEffects {
           fontFamily: 'Roboto',
           fontSize: math.max(10, size * .31),
           fontWeight: FontWeight.w700,
-          color: GameColors.economy.withValues(alpha: opacity),
+          color: GameColors.economy,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -200,7 +209,7 @@ class CombatEffects {
     final background = (origin & text.size).inflate(size * .07);
     canvas.drawRRect(
       RRect.fromRectAndRadius(background, Radius.circular(size * .12)),
-      Paint()..color = GameColors.background.withValues(alpha: opacity * .9),
+      Paint()..color = GameColors.background.withValues(alpha: .9),
     );
     text.paint(canvas, origin);
     text.dispose();

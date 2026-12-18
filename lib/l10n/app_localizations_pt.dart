@@ -187,6 +187,26 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get gateDamaged => 'Portão da fortaleza danificado';
+
+  @override
+  String buildCell(int column, int row, int cost) {
+    return 'Construir torre na coluna $column, linha $row, por $cost moedas';
+  }
+
+  @override
+  String towerCell(int level, int column, int row) {
+    return 'Selecionar torre de nível $level na coluna $column, linha $row';
+  }
+
+  @override
+  String roadCell(int column, int row) {
+    return 'Estrada na coluna $column, linha $row. Construção bloqueada.';
+  }
+
+  @override
+  String unaffordableCell(int column, int row) {
+    return 'Grama na coluna $column, linha $row. Saldo insuficiente.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).

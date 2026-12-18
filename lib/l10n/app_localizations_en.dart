@@ -188,4 +188,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gateDamaged => 'Fortress gate damaged';
+
+  @override
+  String buildCell(int column, int row, int cost) {
+    return 'Build tower at column $column, row $row, for $cost coins';
+  }
+
+  @override
+  String towerCell(int level, int column, int row) {
+    return 'Select level $level tower at column $column, row $row';
+  }
+
+  @override
+  String roadCell(int column, int row) {
+    return 'Road at column $column, row $row. Construction blocked.';
+  }
+
+  @override
+  String unaffordableCell(int column, int row) {
+    return 'Grass at column $column, row $row. Not enough coins.';
+  }
 }

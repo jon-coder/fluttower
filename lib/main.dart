@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'design/game_theme.dart';
 import 'game/tower_defense_game.dart';
 import 'ui/game_hud.dart';
+import 'ui/board_accessibility.dart';
 import 'l10n/app_localizations.dart';
 
 void main() {
@@ -61,6 +62,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       home: Builder(
         builder: (context) {
           final strings = AppLocalizations.of(context)!;
+          _game.effects.reduceMotion = MediaQuery.disableAnimationsOf(context);
           _game.localize(
             entrance: strings.entrance,
             base: strings.base,
@@ -93,11 +95,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                           top: landscape ? 0 : headerHeight,
                           right: 0,
                           bottom: landscape ? 0 : actionsHeight,
-                          child: Semantics(
-                            label: strings.boardLabel(
-                              strings.entrance,
-                              strings.base,
-                            ),
+                          child: BoardAccessibility(
+                            game: _game,
                             child: GameWidget<TowerDefenseGame>(
                               key: ObjectKey(_game),
                               game: _game,

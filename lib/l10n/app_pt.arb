@@ -36,5 +36,9 @@
   "boardLabel": "Tabuleiro de defesa. {entrance} até a {base}.",
   "reward": "+{coins}",
   "gateIntact": "Portão da fortaleza intacto",
-  "gateDamaged": "Portão da fortaleza danificado"
+  "gateDamaged": "Portão da fortaleza danificado",
+  "buildCell": "Construir torre na coluna {column}, linha {row}, por {cost} moedas",
+  "towerCell": "Selecionar torre de nível {level} na coluna {column}, linha {row}",
+  "roadCell": "Estrada na coluna {column}, linha {row}. Construção bloqueada.",
+  "unaffordableCell": "Grama na coluna {column}, linha {row}. Saldo insuficiente."
 }
