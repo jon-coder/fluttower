@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../design/game_theme.dart';
 import '../game/board.dart';
 import '../game/match_state.dart';
 import '../game/tower.dart';
@@ -65,15 +66,11 @@ class GameHud extends StatelessWidget {
           spacing: 12,
           runSpacing: 4,
           children: [
-            _stat(
-              Icons.favorite,
-              'Vidas ${match.lives}',
-              const Color(0xFFFF816F),
-            ),
+            _stat(Icons.favorite, 'Vidas ${match.lives}', GameColors.danger),
             _stat(
               Icons.monetization_on,
               'Moedas ${match.balance}',
-              const Color(0xFFFFD166),
+              GameColors.economy,
             ),
           ],
         ),
@@ -86,40 +83,35 @@ class GameHud extends StatelessWidget {
                 children: [
                   Text(
                     'Onda $currentWave/${match.totalWaves}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: GameText.counter,
                   ),
-                  Text(
-                    status,
-                    style: const TextStyle(color: Color(0xFFB7CFBD)),
-                  ),
+                  Text(status, style: GameText.instruction),
                   Text(
                     'Construir: ${Tower.buildCost} moedas',
-                    style: const TextStyle(color: Color(0xFFB7CFBD)),
+                    style: GameText.instruction,
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FilledButton(
-                  onPressed: match.canStartWave ? match.startWave : null,
-                  child: const Text('Iniciar onda'),
-                ),
-                if (!match.isFinished)
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Color(0xFFB7CFBD)),
-                    ),
-                    onPressed: match.isPaused ? match.resume : match.pause,
-                    child: Text(match.isPaused ? 'Retomar' : 'Pausar'),
+            IntrinsicWidth(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton(
+                    onPressed: match.canStartWave ? match.startWave : null,
+                    child: const Text('Iniciar onda'),
                   ),
-              ],
+                  if (!match.isFinished) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: match.isPaused ? match.resume : match.pause,
+                      child: Text(match.isPaused ? 'Retomar' : 'Pausar'),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ],
         ),
@@ -133,16 +125,7 @@ class GameHud extends StatelessWidget {
       children: [
         Icon(icon, color: color, size: 20),
         const SizedBox(width: 5),
-        Flexible(
-          child: Text(
-            text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
+        Flexible(child: Text(text, style: GameText.counter)),
       ],
     );
   }
@@ -158,7 +141,7 @@ class GameHud extends StatelessWidget {
 
     if (tower == null) {
       title = 'Construção';
-      details = 'Toque em uma célula verde para construir.';
+      details = 'Toque em uma célula de grama para construir.';
       nextEffect = null;
       if (match.isPaused) {
         feedback = 'Retome a partida para construir.';
@@ -193,43 +176,27 @@ class GameHud extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 94),
       decoration: BoxDecoration(
-        color: const Color(0xFF244239),
-        borderRadius: BorderRadius.circular(10),
+        color: GameColors.panel,
+        border: Border.all(color: GameColors.border),
+        borderRadius: BorderRadius.circular(GameMetrics.radius),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(details, style: const TextStyle(color: Color(0xFFB7CFBD))),
-                if (nextEffect != null)
-                  Text(
-                    nextEffect,
-                    style: const TextStyle(color: Color(0xFFB7CFBD)),
-                  ),
-                if (feedback != null)
-                  Text(
-                    feedback,
-                    style: const TextStyle(color: Color(0xFFFFD166)),
-                  ),
-              ],
-            ),
-          ),
+          Text(title, style: GameText.title),
+          Text(details, style: GameText.instruction),
+          if (nextEffect != null) Text(nextEffect, style: GameText.instruction),
+          if (feedback != null) Text(feedback, style: GameText.feedback),
           if (tower != null && next != null) ...[
-            const SizedBox(width: 8),
-            FilledButton.tonal(
-              onPressed: canUpgrade ? () => match.upgrade(tower) : null,
-              child: Text('Melhorar (${next.cost})'),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.tonal(
+                onPressed: canUpgrade ? () => match.upgrade(tower) : null,
+                child: Text('Melhorar (${next.cost})'),
+              ),
             ),
           ],
         ],
@@ -265,10 +232,10 @@ class GameOverlay extends StatelessWidget {
             ? Icons.emoji_events
             : Icons.shield_outlined;
         final color = paused
-            ? const Color(0xFFB7CFBD)
+            ? GameColors.muted
             : won
-            ? const Color(0xFFFFD166)
-            : const Color(0xFFFF816F);
+            ? GameColors.economy
+            : GameColors.danger;
         final title = paused
             ? 'Partida pausada'
             : won
@@ -281,14 +248,14 @@ class GameOverlay extends StatelessWidget {
             : 'A base perdeu todas as vidas.';
 
         return ColoredBox(
-          color: const Color(0xCC172C27),
+          color: GameColors.background.withValues(alpha: 0.84),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxHeight < 260;
               return Center(
                 child: SingleChildScrollView(
                   child: Card(
-                    color: const Color(0xFF244239),
+                    color: GameColors.panel,
                     margin: EdgeInsets.all(compact ? 12 : 24),
                     child: Padding(
                       padding: EdgeInsets.symmetric(
@@ -304,7 +271,7 @@ class GameOverlay extends StatelessWidget {
                             title,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Colors.white,
+                              color: GameColors.text,
                               fontSize: compact ? 22 : 28,
                               fontWeight: FontWeight.bold,
                             ),
@@ -313,7 +280,7 @@ class GameOverlay extends StatelessWidget {
                           Text(
                             description,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Color(0xFFB7CFBD)),
+                            style: GameText.instruction,
                           ),
                           if (match.isFinished) ...[
                             const SizedBox(height: 12),

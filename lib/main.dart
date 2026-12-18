@@ -2,6 +2,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'design/game_theme.dart';
 import 'game/tower_defense_game.dart';
 import 'ui/game_hud.dart';
 
@@ -47,16 +48,18 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     return MaterialApp(
       title: 'Fluttower',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(),
+      theme: fluttowerTheme(),
       home: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
-          backgroundColor: const Color(0xFF172C27),
           body: SafeArea(
-            child: Column(
-              children: [
-                GameHud(match: _game.match, selection: _game.selection),
-                Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final hud = GameHud(
+                  match: _game.match,
+                  selection: _game.selection,
+                );
+                final scene = Expanded(
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -67,8 +70,25 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                       GameOverlay(match: _game.match, onRestart: _restart),
                     ],
                   ),
-                ),
-              ],
+                );
+                final landscape =
+                    constraints.maxWidth >= GameMetrics.landscapeBreakpoint &&
+                    constraints.maxWidth > constraints.maxHeight;
+                return Flex(
+                  direction: landscape ? Axis.horizontal : Axis.vertical,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (landscape)
+                      SizedBox(
+                        width: GameMetrics.landscapeHudWidth,
+                        child: SingleChildScrollView(child: hud),
+                      )
+                    else
+                      hud,
+                    scene,
+                  ],
+                );
+              },
             ),
           ),
         ),

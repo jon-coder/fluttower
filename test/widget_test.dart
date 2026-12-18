@@ -182,8 +182,17 @@ void main() {
 
       final enemy = game.match.activeEnemies.single;
       final tower = game.match.towers.single;
+      final startButton = find.widgetWithText(FilledButton, 'Iniciar onda');
+      expect(
+        tester.getSize(find.widgetWithText(OutlinedButton, 'Pausar')),
+        tester.getSize(startButton),
+      );
       await tester.tap(find.text('Pausar'));
       await tester.pump();
+      expect(
+        tester.getSize(find.widgetWithText(OutlinedButton, 'Retomar')),
+        tester.getSize(startButton),
+      );
       final position = enemy.position;
       final cooldown = tower.cooldownRemaining;
       final spawnTime = game.match.timeUntilNextSpawn;
