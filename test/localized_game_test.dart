@@ -61,6 +61,9 @@ void main() {
 
         Future<void> capture(String state) async {
           expect(tester.takeException(), isNull);
+          final reference =
+              'goldens/game/${locale.toLanguageTag()}-${size.width.toInt()}x${size.height.toInt()}-$state.png';
+          await expectLater(find.byKey(boundary), matchesGoldenFile(reference));
           if (captureDir.isEmpty) return;
           Directory(captureDir).createSync(recursive: true);
           final filename =
