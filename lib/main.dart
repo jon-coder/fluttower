@@ -2,13 +2,21 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
 import 'game/tower_defense_game.dart';
+import 'ui/game_hud.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  final TowerDefenseGame _game = TowerDefenseGame();
 
   @override
   Widget build(BuildContext context) {
@@ -18,8 +26,11 @@ class MyApp extends StatelessWidget {
       home: Scaffold(
         backgroundColor: const Color(0xFF172C27),
         body: SafeArea(
-          child: GameWidget<TowerDefenseGame>.controlled(
-            gameFactory: TowerDefenseGame.new,
+          child: Column(
+            children: [
+              GameHud(match: _game.match),
+              Expanded(child: GameWidget<TowerDefenseGame>(game: _game)),
+            ],
           ),
         ),
       ),

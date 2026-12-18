@@ -3,9 +3,12 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
 import 'board.dart';
+import 'enemy.dart';
+import 'match_state.dart';
 
 class TowerDefenseGame extends FlameGame with TapCallbacks {
   final Board board = Board();
+  final MatchState match = MatchState()..addEnemy(Enemy());
   BoardLayout layout = BoardLayout(Size.zero);
   Cell? selectedCell;
 
@@ -23,6 +26,18 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
     selectedCell = layout.cellAt(
       Offset(event.canvasPosition.x, event.canvasPosition.y),
     );
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    match.update(dt);
+  }
+
+  @override
+  void onDispose() {
+    match.dispose();
+    super.onDispose();
   }
 
   @override
@@ -67,6 +82,25 @@ class TowerDefenseGame extends FlameGame with TapCallbacks {
       const Color(0xFF8C3F32),
     );
     _drawMarker(canvas, Board.waypoints.last, 'BASE', const Color(0xFF244F78));
+
+    for (final enemy in match.activeEnemies) {
+      final position = enemy.position;
+      final center = layout.positionCenter(position.x, position.y);
+      final radius = layout.cellSize * 0.26;
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()..color = const Color(0xFFE85D3D),
+      );
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = layout.cellSize * 0.045,
+      );
+    }
 
     final selected = selectedCell;
     if (selected != null) {

@@ -67,7 +67,12 @@ class BoardLayout {
     cellSize,
   );
 
-  Offset cellCenter(Cell cell) => cellRect(cell).center;
+  Offset cellCenter(Cell cell) =>
+      positionCenter(cell.column.toDouble(), cell.row.toDouble());
+
+  Offset positionCenter(double column, double row) =>
+      bounds.topLeft +
+      Offset((column + 0.5) * cellSize, (row + 0.5) * cellSize);
 
   Cell? cellAt(Offset position) {
     if (!bounds.contains(position)) return null;

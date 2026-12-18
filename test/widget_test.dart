@@ -11,6 +11,36 @@ void main() {
     expect(find.byType(GameWidget<TowerDefenseGame>), findsOneWidget);
   });
 
+  testWidgets('HUD tracks the demonstration enemy reaching the base', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final game = tester
+        .state<GameWidgetState<TowerDefenseGame>>(
+          find.byType(GameWidget<TowerDefenseGame>),
+        )
+        .currentGame;
+    expect(find.text('Vidas 10'), findsOneWidget);
+    expect(game.match.activeEnemies, hasLength(1));
+
+    final enemy = game.match.activeEnemies.single;
+    final startDistance = enemy.distanceTravelled;
+    await tester.pump(const Duration(seconds: 7));
+    expect(enemy.distanceTravelled, closeTo(startDistance + 7, 0.001));
+    expect(find.text('Vidas 10'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 17));
+    await tester.pump();
+    expect(find.text('Vidas 9'), findsOneWidget);
+    expect(game.match.activeEnemies, isEmpty);
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Vidas 9'), findsOneWidget);
+  });
+
   for (final size in [const Size(390, 844), const Size(844, 390)]) {
     testWidgets('Tapping each curve selects its cell at $size', (tester) async {
       await tester.binding.setSurfaceSize(size);
