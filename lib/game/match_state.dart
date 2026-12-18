@@ -6,18 +6,33 @@ import 'board.dart';
 import 'combat.dart';
 import 'enemy.dart';
 import 'tower.dart';
+import 'wave_controller.dart';
+
+enum MatchPhase { preparation, activeWave, interval, victory, defeat }
 
 class MatchState extends ChangeNotifier {
   final Board board = Board();
   final List<Enemy> _activeEnemies = [];
   final Map<Cell, Tower> _towers = {};
+  late final WaveController _waves = WaveController(
+    _beginWave,
+    _activeEnemies.add,
+  );
+
   int _lives = 10;
   int _defeatedEnemies = 0;
-  bool _isPreparing = true;
+  MatchPhase _phase = MatchPhase.preparation;
 
   int get lives => _lives;
   int get defeatedEnemies => _defeatedEnemies;
-  bool get isPreparing => _isPreparing;
+  MatchPhase get phase => _phase;
+  int get currentWave => _waves.currentWave;
+  int get totalWaves => WaveController.waveCount;
+  int get pendingEnemies => _waves.pendingEnemies;
+  bool get canStartWave =>
+      _phase == MatchPhase.preparation || _phase == MatchPhase.interval;
+  bool get isFinished =>
+      _phase == MatchPhase.victory || _phase == MatchPhase.defeat;
   List<Enemy> get activeEnemies => List.unmodifiable(_activeEnemies);
   List<Tower> get towers => List.unmodifiable(_towers.values);
 
@@ -25,7 +40,7 @@ class MatchState extends ChangeNotifier {
 
   bool build(int column, int row) {
     final cell = (column: column, row: row);
-    if (!isPreparing || !board.canBuild(cell) || _towers.containsKey(cell)) {
+    if (!canStartWave || !board.canBuild(cell) || _towers.containsKey(cell)) {
       return false;
     }
     _towers[cell] = Tower(cell: cell);
@@ -33,14 +48,21 @@ class MatchState extends ChangeNotifier {
     return true;
   }
 
-  bool startDemonstration() {
-    if (!isPreparing) return false;
-    addEnemy(Enemy());
+  bool startWave() {
+    if (!_waves.startWave()) return false;
+    notifyListeners();
+    return true;
+  }
+
+  bool _beginWave() {
+    if (!canStartWave) return false;
+    _phase = MatchPhase.activeWave;
     return true;
   }
 
   void addEnemy(Enemy enemy) {
-    _isPreparing = false;
+    if (isFinished) return;
+    _phase = MatchPhase.activeWave;
     _activeEnemies.add(enemy);
     notifyListeners();
   }
@@ -49,21 +71,25 @@ class MatchState extends ChangeNotifier {
     if (!dt.isFinite || dt < 0) {
       throw ArgumentError.value(dt, 'dt', 'Must be finite and non-negative');
     }
-    if (_activeEnemies.isEmpty) return [];
+    if (_phase != MatchPhase.activeWave) return [];
 
+    final previousPhase = _phase;
     final previousCount = _activeEnemies.length;
+    final previousPending = pendingEnemies;
+    final previousLives = _lives;
+    final previousDefeated = _defeatedEnemies;
     final shots = <Shot>[];
 
-    // Ready towers can fire at the current positions before time advances.
+    // Resolve attacks at the current positions before advancing the clock.
     _step(0, shots);
     var remaining = dt;
-    while (remaining > 0 && _activeEnemies.isNotEmpty) {
-      // Advance exactly to the next shot opportunity or arrival.
-      // Frame length cannot skip a range boundary or delay cooldown expiry.
+    while (remaining > 0 && _phase == MatchPhase.activeWave) {
+      // Advance exactly to the next shot, arrival or scheduled spawn.
       var step = math.min(
         remaining,
         Combat.timeUntilNextShot(_towers.values, _activeEnemies),
       );
+      step = math.min(step, _waves.timeUntilNextSpawn);
       for (final enemy in _activeEnemies) {
         step = math.min(step, enemy.timeToBase);
       }
@@ -71,25 +97,47 @@ class MatchState extends ChangeNotifier {
       remaining -= step;
     }
 
-    if (_activeEnemies.length != previousCount) notifyListeners();
+    if (_phase != previousPhase ||
+        _activeEnemies.length != previousCount ||
+        pendingEnemies != previousPending ||
+        _lives != previousLives ||
+        _defeatedEnemies != previousDefeated) {
+      notifyListeners();
+    }
     return shots;
   }
 
   void _step(double dt, List<Shot> shots) {
+    _removeDefeated();
     for (final enemy in _activeEnemies) {
-      if (enemy.isAlive) enemy.advance(dt);
+      enemy.advance(dt);
     }
 
     final previousCount = _activeEnemies.length;
-    _activeEnemies.removeWhere(
-      (enemy) => enemy.isAlive && enemy.hasReachedBase,
-    );
+    _activeEnemies.removeWhere((enemy) => enemy.hasReachedBase);
     _lives = math.max(0, _lives - (previousCount - _activeEnemies.length));
 
-    shots.addAll(Combat.update(dt, _towers.values, _activeEnemies));
+    // Defeat takes precedence, even on the last enemy of the last wave.
+    if (_lives == 0) {
+      _phase = MatchPhase.defeat;
+      _waves.cancel();
+      return;
+    }
 
-    final beforeDefeats = _activeEnemies.length;
+    _waves.update(dt);
+    shots.addAll(Combat.update(dt, _towers.values, _activeEnemies));
+    _removeDefeated();
+
+    if (pendingEnemies == 0 && _activeEnemies.isEmpty) {
+      _phase = currentWave == totalWaves
+          ? MatchPhase.victory
+          : MatchPhase.interval;
+    }
+  }
+
+  void _removeDefeated() {
+    final previousCount = _activeEnemies.length;
     _activeEnemies.removeWhere((enemy) => !enemy.isAlive);
-    _defeatedEnemies += beforeDefeats - _activeEnemies.length;
+    _defeatedEnemies += previousCount - _activeEnemies.length;
   }
 }

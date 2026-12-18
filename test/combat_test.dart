@@ -74,11 +74,10 @@ void main() {
     expect(match.defeatedEnemies, 1);
   });
 
-  test('tower at (2,1) kills the demonstration enemy in two shots', () {
+  test('tower at (2,1) kills a 20 HP enemy in two shots', () {
     final match = MatchState();
     expect(match.build(2, 1), isTrue);
-    expect(match.startDemonstration(), isTrue);
-    expect(match.startDemonstration(), isFalse);
+    match.addEnemy(Enemy());
     expect(match.build(3, 1), isFalse);
 
     final firstShots = match.update(0.3);
@@ -94,7 +93,7 @@ void main() {
   test('isolated tower at (8,0) never fires or prevents the escape', () {
     final match = MatchState();
     expect(match.build(8, 0), isTrue);
-    match.startDemonstration();
+    match.addEnemy(Enemy());
 
     expect(match.update(24), isEmpty);
     expect(match.defeatedEnemies, 0);
@@ -105,8 +104,8 @@ void main() {
   test('an enemy tangent to the range is hit at any frame cadence', () {
     final singleFrame = MatchState()..build(2, 0);
     final irregularFrames = MatchState()..build(2, 0);
-    singleFrame.startDemonstration();
-    irregularFrames.startDemonstration();
+    singleFrame.addEnemy(Enemy());
+    irregularFrames.addEnemy(Enemy());
 
     expect(singleFrame.update(2.1), hasLength(1));
     var shots = 0;
@@ -120,7 +119,7 @@ void main() {
   test('a long frame still allows a tower to attack along the route', () {
     final match = MatchState();
     match.build(2, 1);
-    match.startDemonstration();
+    match.addEnemy(Enemy());
 
     expect(match.update(24), hasLength(2));
     expect(match.defeatedEnemies, 1);

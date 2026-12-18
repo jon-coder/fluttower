@@ -29,7 +29,15 @@ class _MyAppState extends State<MyApp> {
           child: Column(
             children: [
               GameHud(match: _game.match),
-              Expanded(child: GameWidget<TowerDefenseGame>(game: _game)),
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    GameWidget<TowerDefenseGame>(game: _game),
+                    GameResultOverlay(match: _game.match),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
