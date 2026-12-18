@@ -13,8 +13,8 @@ import 'package:fluttower/game/match_event.dart';
 import 'package:fluttower/game/rendering/combat_effects.dart';
 import 'package:fluttower/game/tower.dart';
 import 'package:fluttower/game/tower_defense_game.dart';
-import 'package:fluttower/main.dart';
 
+import 'support/test_app.dart';
 import 'support/start_game.dart';
 import 'support/test_locale.dart';
 
@@ -63,7 +63,7 @@ void main() {
   ) async {
     useTestLocale(tester);
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(testApp());
     await startGame(tester);
     await tester.pump(const Duration(milliseconds: 100));
     final finder = find.byType(GameWidget<TowerDefenseGame>);
@@ -129,7 +129,7 @@ void main() {
       disableAnimations: true,
     );
     addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(testApp());
     await startGame(tester);
     await tester.pump(const Duration(milliseconds: 100));
     final game = tester

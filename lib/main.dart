@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'audio/music_controller.dart';
 import 'design/game_theme.dart';
 import 'game/tower_defense_game.dart';
 import 'ui/game_hud.dart';
@@ -16,7 +18,9 @@ void main() {
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.musicController});
+
+  final MusicController? musicController;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -24,23 +28,35 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   TowerDefenseGame? _game;
+  late final MusicController _music;
+  late bool _foreground;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    final binding = WidgetsBinding.instance;
+    _music = widget.musicController ?? MusicController();
+    _foreground =
+        binding.lifecycleState == null ||
+        binding.lifecycleState == AppLifecycleState.resumed;
+    binding.addObserver(this);
+    _syncMusic();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Flame may resume its engine on foregrounding. The match remains paused
     // until the player explicitly resumes it.
-    if (state != AppLifecycleState.resumed) _game?.match.pause();
+    _foreground = state == AppLifecycleState.resumed;
+    if (!_foreground) _game?.match.pause();
+    _syncMusic();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _game?.match.removeListener(_syncMusic);
+    unawaited(_music.dispose());
     super.dispose();
   }
 
@@ -48,12 +64,25 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (_game == null) _restart();
   }
 
-  void _returnToMenu() {
-    setState(() => _game = null);
+  void _returnToMenu() => _replaceGame(null);
+
+  void _restart() => _replaceGame(TowerDefenseGame());
+
+  void _replaceGame(TowerDefenseGame? game) {
+    _game?.match.removeListener(_syncMusic);
+    setState(() => _game = game);
+    game?.match.addListener(_syncMusic);
+    _syncMusic();
   }
 
-  void _restart() {
-    setState(() => _game = TowerDefenseGame());
+  void _syncMusic() {
+    final game = _game;
+    unawaited(
+      _music.update(
+        track: game == null ? MusicTrack.menu : MusicTrack.gameplay,
+        playing: _foreground && !(game?.match.isPaused ?? false),
+      ),
+    );
   }
 
   @override

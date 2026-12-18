@@ -7,12 +7,11 @@ import 'package:fluttower/game/tower_defense_game.dart';
 import 'package:fluttower/game/match_state.dart';
 import 'package:fluttower/game/match_event.dart';
 
+import 'support/test_app.dart';
 import 'support/start_game.dart';
 import 'support/winning_strategy.dart';
 import 'support/test_locale.dart';
 import 'support/visual_capture.dart';
-
-import 'package:fluttower/main.dart';
 
 void main() {
   const destination = String.fromEnvironment('CAPTURE_DIR');
@@ -26,9 +25,7 @@ void main() {
       }
       useTestLocale(tester);
       final boundary = GlobalKey();
-      await tester.pumpWidget(
-        RepaintBoundary(key: boundary, child: const MyApp()),
-      );
+      await tester.pumpWidget(RepaintBoundary(key: boundary, child: testApp()));
       await startGame(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -95,7 +92,7 @@ void main() {
         useTestLocale(tester);
         final boundary = GlobalKey();
         await tester.pumpWidget(
-          RepaintBoundary(key: boundary, child: const MyApp()),
+          RepaintBoundary(key: boundary, child: testApp()),
         );
         await startGame(tester);
         await tester.pump();

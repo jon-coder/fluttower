@@ -6,8 +6,8 @@ import 'package:fluttower/game/enemy.dart';
 import 'package:fluttower/game/match_state.dart';
 import 'package:fluttower/game/tower.dart';
 import 'package:fluttower/game/tower_defense_game.dart';
-import 'package:fluttower/main.dart';
 
+import 'support/test_app.dart';
 import 'support/start_game.dart';
 import 'support/winning_strategy.dart';
 import 'support/test_locale.dart';
@@ -15,14 +15,14 @@ import 'support/test_locale.dart';
 void main() {
   testWidgets('App mounts a single game widget', (tester) async {
     useTestLocale(tester);
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(testApp());
     await startGame(tester);
     expect(find.byType(GameWidget<TowerDefenseGame>), findsOneWidget);
   });
 
   testWidgets('HUD tracks waves, interval and defeat', (tester) async {
     useTestLocale(tester);
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(testApp());
     await startGame(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -94,7 +94,7 @@ void main() {
     tester,
   ) async {
     useTestLocale(tester);
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(testApp());
     await startGame(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -134,7 +134,7 @@ void main() {
 
   testWidgets('HUD shows victory and prevents a sixth wave', (tester) async {
     useTestLocale(tester);
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(testApp());
     await startGame(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -168,7 +168,7 @@ void main() {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       useTestLocale(tester);
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(testApp());
       await startGame(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -226,7 +226,7 @@ void main() {
     (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       useTestLocale(tester);
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(testApp());
       await startGame(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -274,7 +274,7 @@ void main() {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       useTestLocale(tester);
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(testApp());
       await startGame(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));

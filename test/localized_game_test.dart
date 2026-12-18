@@ -6,10 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluttower/game/board.dart';
 import 'package:fluttower/game/match_state.dart';
 import 'package:fluttower/game/tower_defense_game.dart';
-import 'package:fluttower/main.dart';
 
 import 'package:fluttower/ui/game_hud.dart';
 
+import 'support/test_app.dart';
 import 'support/start_game.dart';
 import 'support/test_locale.dart';
 import 'support/visual_capture.dart';
@@ -36,7 +36,7 @@ void main() {
         await loadCaptureFonts();
         final boundary = GlobalKey();
         await tester.pumpWidget(
-          RepaintBoundary(key: boundary, child: const MyApp()),
+          RepaintBoundary(key: boundary, child: testApp()),
         );
         await startGame(tester);
         await tester.pump();
@@ -212,7 +212,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(360, 640));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await loadCaptureFonts();
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(testApp());
       await startGame(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -288,7 +288,7 @@ void main() {
       tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
     );
     await loadCaptureFonts();
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(testApp());
     await startGame(tester);
     await tester.pump();
     final safe = const Rect.fromLTRB(28, 12, 612, 348);
